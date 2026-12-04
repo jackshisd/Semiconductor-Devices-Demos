@@ -101,6 +101,17 @@ export const lectureAssociations: Record<string, Partial<Record<ExperimentSlug, 
     'mosfet-pinch-off': [13, 14],
     'channel-length-modulation': [15],
   },
+  'lecture-15': {
+    'mosfet-pinch-off': [7, 6, 13, 14, 15],
+  },
+  'lecture-16': {
+    'velocity-saturation': [9, 10, 11, 12, 13, 14],
+    'channel-length-modulation': [15],
+  },
+  'lecture-bjt': {
+    'pn-depletion': [12, 13],
+    'minority-diffusion': [20, 21, 22, 23, 26],
+  },
 };
 
 type SlideRef = readonly [lectureId: string, page: number];

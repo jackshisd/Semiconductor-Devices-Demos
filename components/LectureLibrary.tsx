@@ -16,7 +16,9 @@ export default function LectureLibrary() {
           <Link className="lecture-card" key={lecture.id} href={`/lectures/${lecture.id}`}>
             <div className="lecture-card-top">
               <BookOpen size={21} aria-hidden="true" />
-              <span>{String(index + 1).padStart(2, '0')}</span>
+              <span>
+                {lecture.id === 'lecture-bjt' ? 'Optional' : String(index + 1).padStart(2, '0')}
+              </span>
             </div>
             <h3>{lecture.title}</h3>
             <p>{lecture.pages} slides</p>

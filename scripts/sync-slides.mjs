@@ -20,6 +20,8 @@ const titles = {
   12: 'Lecture 12 · MOS electrostatics and capacitance',
   13: 'Lecture 13 · MOS C–V and nonideal effects',
   14: 'Lecture 14 · MOSFET structure and operation',
+  15: 'Lecture 15 · MOSFET current, body effect and subthreshold',
+  16: 'Lecture 16 · MOSFET scaling and short-channel effects',
 };
 mkdirSync('public/pdfjs', { recursive: true });
 cpSync(
@@ -39,7 +41,11 @@ if (!existsSync(source)) {
 mkdirSync(destination, { recursive: true });
 const files = readdirSync(source)
   .filter(
-    (name) => /\.pdf$/i.test(name) && (/^introductory/i.test(name) || /^lecture\s*\d+/i.test(name)),
+    (name) =>
+      /\.pdf$/i.test(name) &&
+      (/^introductory/i.test(name) ||
+        /^lecture\s*\d+/i.test(name) ||
+        /^lecture\s+on\s+bjt\b/i.test(name)),
   )
   .sort((a, b) => {
     const order = (name) =>
@@ -50,13 +56,16 @@ if (!files.length) throw new Error('No lecture PDFs found in class slides.');
 const lectures = [];
 for (const file of files) {
   const number = /introductory/i.test(file) ? 1 : Number(file.match(/lecture\s*(\d+)/i)?.[1]);
-  const id = Number.isFinite(number)
-    ? `lecture-${number}`
-    : file
-        .replace(/\.pdf$/i, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '');
+  const isBjt = /^lecture\s+on\s+bjt\b/i.test(file);
+  const id = isBjt
+    ? 'lecture-bjt'
+    : Number.isFinite(number)
+      ? `lecture-${number}`
+      : file
+          .replace(/\.pdf$/i, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
   if (lectures.some((lecture) => lecture.id === id)) throw new Error(`Duplicate lecture ID: ${id}`);
   const task = getDocument({
     data: new Uint8Array(readFileSync(resolve(source, file))),
@@ -64,7 +73,9 @@ for (const file of files) {
   const document = await task.promise;
   lectures.push({
     id,
-    title: titles[number] ?? file.replace(/\.pdf$/i, ''),
+    title: isBjt
+      ? 'BJT · Bipolar junction transistor (optional)'
+      : (titles[number] ?? file.replace(/\.pdf$/i, '')),
     file: `/lectures/${id}.pdf`,
     pages: document.numPages,
     sourceFile: file,

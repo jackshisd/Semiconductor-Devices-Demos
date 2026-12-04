@@ -96,5 +96,26 @@
     "file": "/lectures/lecture-14.pdf",
     "pages": 18,
     "sourceFile": "Lecture 14.pdf"
+  },
+  {
+    "id": "lecture-15",
+    "title": "Lecture 15 · MOSFET current, body effect and subthreshold",
+    "file": "/lectures/lecture-15.pdf",
+    "pages": 23,
+    "sourceFile": "Lecture 15.pdf"
+  },
+  {
+    "id": "lecture-16",
+    "title": "Lecture 16 · MOSFET scaling and short-channel effects",
+    "file": "/lectures/lecture-16.pdf",
+    "pages": 22,
+    "sourceFile": "Lecture 16.pdf"
+  },
+  {
+    "id": "lecture-bjt",
+    "title": "BJT · Bipolar junction transistor (optional)",
+    "file": "/lectures/lecture-bjt.pdf",
+    "pages": 28,
+    "sourceFile": "Lecture on BJT - Optional.pdf"
   }
 ]

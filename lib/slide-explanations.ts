@@ -12,6 +12,9 @@ import { lecture11Explanations } from './slide-explanations/lecture-11.ts';
 import { lecture12Explanations } from './slide-explanations/lecture-12.ts';
 import { lecture13Explanations } from './slide-explanations/lecture-13.ts';
 import { lecture14Explanations } from './slide-explanations/lecture-14.ts';
+import { lecture15Explanations } from './slide-explanations/lecture-15.ts';
+import { lecture16Explanations } from './slide-explanations/lecture-16.ts';
+import { bjtExplanations } from './slide-explanations/lecture-bjt.ts';
 
 // Title, agenda, acknowledgement, and section-divider pages have no explanation.
 export const nonMaterialSlides: Record<string, number[]> = {
@@ -28,6 +31,9 @@ export const nonMaterialSlides: Record<string, number[]> = {
   'lecture-12': [1, 2, 3, 30],
   'lecture-13': [1, 2, 3, 30],
   'lecture-14': [1, 2, 3, 18],
+  'lecture-15': [1, 2, 3, 23],
+  'lecture-16': [1, 2, 3, 22],
+  'lecture-bjt': [1, 2, 3, 28],
 };
 
 const explanations: Record<string, Record<number, string>> = {
@@ -44,6 +50,9 @@ const explanations: Record<string, Record<number, string>> = {
   'lecture-12': { ...lecture12Explanations },
   'lecture-13': { ...lecture13Explanations },
   'lecture-14': { ...lecture14Explanations },
+  'lecture-15': { ...lecture15Explanations },
+  'lecture-16': { ...lecture16Explanations },
+  'lecture-bjt': { ...bjtExplanations },
 };
 
 for (const group of duplicateSlideGroups) {
