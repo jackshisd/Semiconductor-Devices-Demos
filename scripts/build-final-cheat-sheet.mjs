@@ -62,8 +62,14 @@ const pages = [
       ),
       eq(
         'ron',
-        String.raw`\begin{aligned}n:\ R_{on}&\simeq[\mu_nC_{oxe}'(W/L)(V_{GS}-V_{TN})]^{-1}\\p:\ R_{on}&\simeq[\mu_pC_{oxe}'(W/L)(V_{SG}-|V_{TP}|)]^{-1}\end{aligned}`,
+        String.raw`\begin{aligned}R_{DS}&=V_{DS}/I_{DS}\\n:\ R_{on}&\simeq[\mu_nC_{oxe}'(W/L)(V_{GS}-V_{TN})]^{-1}\\p:\ R_{on}&\simeq[\mu_pC_{oxe}'(W/L)(V_{SG}-|V_{TP}|)]^{-1}\end{aligned}`,
         'Above threshold and drain bias much smaller than overdrive. This is triode operation approximated as a resistor.',
+        true,
+      ),
+      eq(
+        'lowDrainCurrent',
+        String.raw`\begin{aligned}n:\ I_{DS}&\approx\mu_nC_{oxe}'\frac WL(V_{GS}-V_{TN})V_{DS}\\p:\ |I_{DS}|&\approx\mu_pC_{oxe}'\frac WL(V_{SG}-|V_{TP}|)V_{SD}\end{aligned}`,
+        'Low drain bias: neglect the quadratic term of the full triode equation. Mobility here is μeff in the inversion channel.',
         true,
       ),
       eq(
@@ -75,7 +81,13 @@ const pages = [
       eq(
         'sheet',
         String.raw`\begin{aligned}n:\ n_{sheet}&=\frac{|Q_{inv}'|}{q}=\frac{C_{oxe}'(V_{GS}-V_{TN})}{q}\\p:\ p_{sheet}&=\frac{|Q_{inv}'|}{q}=\frac{C_{oxe}'(V_{SG}-|V_{TP}|)}{q}\end{aligned}`,
-        'Low drain bias: mobile channel carriers per cm². This excludes fixed depletion charge. Total gate charge still balances all silicon charge.',
+        `Low drain bias: mobile carriers per cm², excluding fixed dopants. Signed inversion charge is in core ${ref('23h')}; NMOS electron charge is negative.`,
+        true,
+      ),
+      eq(
+        'resistanceSheetShortcut',
+        String.raw`\begin{aligned}R_{DS}&\approx\frac1{\mu_{eff}(W/L)|Q_{inv}'|}\\N_{inv}&=\frac{|Q_{inv}'|}{q}=\frac1{qR_{DS}\mu_{eff}(W/L)}\end{aligned}`,
+        'Direct charge/density shortcut for either channel carrier type; Ninv is a positive count per area. Use the appropriate electron or hole mobility.',
         true,
       ),
       eq(
@@ -150,6 +162,19 @@ const pages = [
         'gamma',
         String.raw`\gamma_n=\frac{\sqrt{2q\varepsilon_{Si}N_A}}{C_{ox}'},\qquad\gamma_p=\frac{\sqrt{2q\varepsilon_{Si}N_D}}{C_{ox}'}`,
         'γ has units √V. Source tied to body gives zero body-bias threshold shift. Keep gate/source/body voltage references consistent.',
+        true,
+      ),
+      topic(
+        'HW6 Q1: work-function convention and numerical check',
+        'Illustration at 300 K · values depend on the supplied mobility curve',
+      ),
+      note(
+        `Notation: primes denote capacitance per area (F/cm²) and charge per area (C/cm²). Setup: εox = 3.9ε0, Coxe′ from (243), φF from ${ref('23a')}, p-Si work function from ${ref('22m')}, VFB from ${ref('21d')}, depletion charge from ${ref('23f')}, and threshold from ${ref('23g')}. Work functions in eV give VFB numerically in volts.`,
+      ),
+      eq(
+        'hw6Q1Setup',
+        String.raw`\begin{aligned}\Phi_M&=4.1\,\mathrm{eV},\quad\phi_F\approx0.479\,\mathrm V\\C_{oxe}'&\approx1.727\!\times\!10^{-6}\,\mathrm{F/cm^2}\\V_{FB}&\approx-0.989\,\mathrm V,\quad V_{TN}\approx0.295\,\mathrm V\end{aligned}`,
+        'For Toxe = 2 nm, NA = 10¹⁸ cm⁻³, ni = 10¹⁰ cm⁻³, kT/q ≈ 0.026 V, ideal oxide and zero body bias. |Qdep,T′| ≈ 5.64×10⁻⁷ C/cm². Using ΦM ≈ χ = 4.05 eV instead shifts the threshold down by about 0.05 V.',
         true,
       ),
     ].join(''),
@@ -261,6 +286,16 @@ const pages = [
       ),
       note(
         'Use μeff, not a bulk mobility read only from doping. A shorter channel can improve speed while increasing leakage and short-channel effects. Unity current gain is a device metric, not a guarantee of useful amplifier gain at fT.',
+      ),
+      topic(
+        'HW6 Q1: mobility iteration check',
+        'Continue the numerical setup on page 9; verify μeff against the electron curve',
+      ),
+      eq(
+        'hw6Q1Iteration',
+        String.raw`\begin{aligned}V_{GS}&\approx0.295+\frac{57.9}{\mu_{eff}}\quad[\mathrm V]\\\mu_{eff}\approx340&\Rightarrow V_{GS}\approx0.465\,\mathrm V\\|Q_{inv}'|&\approx2.94\!\times\!10^{-7}\,\mathrm{C/cm^2}\\N_{inv}&\approx1.84\!\times\!10^{12}\,\mathrm{cm^{-2}}\end{aligned}`,
+        'RDS = 1000 Ω, W/L = 10, μeff in cm²/(V·s). Charge-based field ≈ 0.686 MV/cm: read the electron mobility curve and repeat until consistent. μeff ≈ 340 is an illustrative estimate, not a universal constant.',
+        true,
       ),
     ].join(''),
   },
