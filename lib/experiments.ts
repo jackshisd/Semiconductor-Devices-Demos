@@ -279,7 +279,8 @@ const catalog = [
   {
     slug: 'mosfet-pinch-off',
     title: 'MOSFET pinch-off',
-    subtitle: 'Watch the inversion channel taper as drain voltage reaches saturation',
+    subtitle:
+      'Sweep drain voltage through resistor operation, triode, pinch-off and channel shortening',
     group: 'MOSFETs',
   },
   {

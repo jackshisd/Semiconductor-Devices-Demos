@@ -3671,6 +3671,51 @@ main:focus {
   color: #4e6874;
   margin: 0 0 12px;
 }
+.mosfet-scene {
+  margin-bottom: 16px;
+}
+.experiment-content[data-experiment='mosfet-pinch-off'] .plot-visual > svg,
+.experiment-content[data-experiment='channel-length-modulation'] .plot-visual > svg {
+  min-width: 0;
+  width: 100%;
+}
+.mosfet-scene svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mosfet-scene-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 0;
+  font-size: 12px;
+  color: #4e6874;
+}
+.mosfet-scene-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mosfet-scene-key i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  display: inline-block;
+}
+.mosfet-region-guide {
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  background: #eef5fa;
+  border: 1px solid #cedfe9;
+  border-radius: 12px;
+  color: #214c69;
+}
+.mosfet-region-guide p {
+  margin: 5px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
 .mos-cv-scene {
   margin: 0 0 16px;
   padding: 12px;
