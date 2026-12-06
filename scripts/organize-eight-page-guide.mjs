@@ -59,6 +59,115 @@ export function organizeEightPageGuide(markups, documentStart, chrome, temp, cat
   });
   const note = (text) => `<div class="note">${text}</div>`;
   const math = (tex) => katex.renderToString(tex, { throwOnError: true });
+  const addedEquation = (code, tex, purpose, compact = true) =>
+    `<div class="formula${compact ? ' compact' : ''}" data-category="mosfet"><div class="math">${math(tex)}</div><div class="purpose"><span class="eq-number">(${code})</span>${purpose}</div></div>`;
+  const replaceEquation = (title, code, tex, purpose) => {
+    const g = get(title),
+      index = g.items.findIndex((item) => item.includes(`>(${code})</span>`));
+    if (index < 0) throw Error('Missing MOSFET equation ' + code);
+    g.items[index] = addedEquation(code, tex, purpose);
+  };
+  const currents = '25. NMOS and PMOS current';
+  replaceEquation(
+    currents,
+    '25a',
+    String.raw`\begin{aligned}n:\ I_D&=\mu_n C_{oxe}'\frac WL[(V_{GS}-V_{TN})V_{DS}-\tfrac m2V_{DS}^2]\\p:\ |I_D|&=\mu_p C_{oxe}'\frac WL[(V_{SG}-|V_{TP}|)V_{SD}-\tfrac m2V_{SD}^2]\end{aligned}`,
+    'Triode, strong inversion: drain bias below the saturation value in (25b). Bulk-charge model uses m from (28a); m = 1 recovers square law.',
+  );
+  replaceEquation(
+    currents,
+    '25b',
+    String.raw`\begin{aligned}n:\ V_{DS,sat}&=\frac{V_{GS}-V_{TN}}m\\I_{D,sat}&=\frac{\mu_n C_{oxe}'W}{2mL}(V_{GS}-V_{TN})^2\\p:\ V_{SD,sat}&=\frac{V_{SG}-|V_{TP}|}m\\|I_{D,sat}|&=\frac{\mu_p C_{oxe}'W}{2mL}(V_{SG}-|V_{TP}|)^2\end{aligned}`,
+    'Saturation: drain bias at least its listed onset. Ignore λ for flat plateaus; use (25c) if modulation is requested.',
+  );
+  get(currents).heading = get(currents).heading.replace(
+    /data-category="[^"]+"/,
+    'data-category="mosfet"',
+  );
+  get(currents).items = get(currents).items.map((item) =>
+    item.replace(/data-category="[^"]+"/g, 'data-category="mosfet"'),
+  );
+  const resistor = custom(
+    'MOSFET resistance, charge and mobility',
+    'Lectures 14–15 · resistor and long-channel I–V problems',
+    [
+      addedEquation(
+        '28a',
+        String.raw`m=1+\frac{C_{dep,T}'}{C_{oxe}'}=1+\frac{\varepsilon_{Si}T_{oxe}}{\varepsilon_{ox}W_T}\approx1+\frac{3T_{oxe}}{W_T}`,
+        'Bulk-charge factor. Cdep,T′ = εSi/WT; Coxe′ = εox/Toxe. Use WT from the substrate threshold formulas. Stronger depletion coupling raises m.',
+      ),
+      addedEquation(
+        '28b',
+        String.raw`\begin{aligned}n:\ R_{on}&\simeq\frac{1}{\mu_n C_{oxe}'(W/L)(V_{GS}-V_{TN})}\\p:\ R_{on}&\simeq\frac{1}{\mu_p C_{oxe}'(W/L)(V_{SG}-|V_{TP}|)}\end{aligned}`,
+        'Low drain bias, well above threshold; resistor behavior is the low-VDS part of triode.',
+      ),
+      addedEquation(
+        '28c',
+        String.raw`\begin{aligned}n:\ V_{GS}&=V_{TN}+\frac{1}{R_{on}\mu_nC_{oxe}'(W/L)}\\p:\ V_{SG}&=|V_{TP}|+\frac{1}{R_{on}\mu_pC_{oxe}'(W/L)}\end{aligned}`,
+        'Required gate bias for a target resistance. If mobility depends on vertical field, iterate gate bias → field → mobility → gate bias.',
+      ),
+      addedEquation(
+        '28d',
+        String.raw`\begin{aligned}n:\ \frac{|Q_{inv}'|}{q}&=\frac{C_{oxe}'(V_{GS}-V_{TN})}{q}\\p:\ \frac{|Q_{inv}'|}{q}&=\frac{C_{oxe}'(V_{SG}-|V_{TP}|)}{q}\end{aligned}`,
+        'Mobile sheet density in cm⁻² at low drain bias. Total silicon charge also includes depletion charge; see (26a).',
+      ),
+      addedEquation(
+        '28e',
+        String.raw`\mathcal E_{eff,n}\simeq\frac{|Q_{dep}'|+|Q_{inv}'|/2}{\varepsilon_{Si}}\approx\frac{V_{GS}+V_{TN}+0.2\,\mathrm V}{6T_{oxe}}`,
+        'NMOS vertical field for the lecture electron-mobility curve, not lateral VDS/L. Thickness in cm gives V/cm. μeff is channel mobility, not bulk mobility.',
+      ),
+    ],
+    'mosfet',
+  );
+  const leakage = custom(
+    'Subthreshold leakage and swing',
+    'Lecture 15 · use the problem’s current-defined threshold',
+    [
+      addedEquation(
+        '29a',
+        String.raw`\begin{aligned}S&=\frac{dV_{GS}}{d\log_{10}|I_D|}=m\frac{kT}{q}\ln10\\&\approx m(59.6\,\mathrm{mV/dec})\quad(300\,\mathrm K)\end{aligned}`,
+        'Use m from (28a). S is the gate-voltage change for a factor-ten current change; smaller S gives better gate control.',
+      ),
+      addedEquation(
+        '29b',
+        String.raw`\begin{aligned}n:\ \frac{I_D}{I_{ref}}&=10^{(V_{GS}-V_{ref})/S}\\p:\ \frac{|I_D|}{|I_{ref}|}&=10^{(V_{SG}-V_{ref,SG})/S}\end{aligned}`,
+        'Subthreshold diffusion current. S must be in V/dec if voltages are in V. Compare currents with the same W/L normalization and drain bias.',
+      ),
+      addedEquation(
+        '29c',
+        String.raw`\begin{aligned}n:\ V_{TN,\min}&=V_{GS,off}+S\log_{10}\!\frac{I_{crit}}{I_{off,max}}\\p:\ |V_{TP}|_{\min}&=V_{SG,off}+S\log_{10}\!\frac{|I_{crit}|}{|I_{off,max}|}\end{aligned}`,
+        'If threshold is defined by Icrit. Example: 100 nA → 10 pA is 4 decades; at zero gate bias, VT,min = 4S. Lower threshold raises both on-current and leakage.',
+      ),
+    ],
+    'mosfet',
+  );
+  const velocity = custom(
+    'Velocity saturation and channel length',
+    'Lecture 16 · high lateral field; body tied to source unless stated',
+    [
+      addedEquation(
+        '30a',
+        String.raw`\mathcal E_{sat}=\frac{2v_{sat}}{\mu_{eff}},\qquad v\simeq\begin{cases}\frac{\mu_{eff}\mathcal E}{1+\mathcal E/\mathcal E_{sat}}&\mathcal E<\mathcal E_{sat}\\v_{sat}&\mathcal E\ge\mathcal E_{sat}\end{cases}`,
+        'Lecture piecewise velocity law. Electron vsat = 8×10⁶ cm/s; holes ≈ 6×10⁶ cm/s. Esat L is a voltage; convert L to cm.',
+      ),
+      addedEquation(
+        '30b',
+        String.raw`\begin{aligned}n:\ V_{DS,sat}&=\left[\frac{m}{V_{GS}-V_{TN}}+\frac{1}{\mathcal E_{sat,n}L}\right]^{-1}\\p:\ V_{SD,sat}&=\left[\frac{m}{V_{SG}-|V_{TP}|}+\frac{1}{\mathcal E_{sat,p}L}\right]^{-1}\end{aligned}`,
+        'Compare Esat L with the long-channel saturation voltage (25b). Much larger: pinch-off dominates; comparable or smaller: velocity saturation matters.',
+      ),
+      addedEquation(
+        '30c',
+        String.raw`I_{D,lin}=\frac{\mu_nC_{oxe}'(W/L)[(V_{GS}-V_{TN})V_{DS}-mV_{DS}^2/2]}{1+V_{DS}/(\mathcal E_{sat,n}L)}`,
+        'Velocity-corrected NMOS linear-region current. PMOS magnitude: use μp, VSG−|VTP|, VSD, and Esat,p. Evaluate at (30b) to estimate saturation current.',
+      ),
+      addedEquation(
+        '30d',
+        String.raw`\begin{aligned}n:\ I_{D,sat}&\approx WC_{oxe}'v_{sat,n}(V_{GS}-V_{TN})\\p:\ |I_{D,sat}|&\approx WC_{oxe}'v_{sat,p}(V_{SG}-|V_{TP}|)\end{aligned}`,
+        'Strong velocity-saturation limit: current is linear in overdrive and approximately independent of L. Unlike long-channel square law, shortening L no longer gives a 1/L gain.',
+      ),
+    ],
+    'mosfet',
+  );
   const odeSummary = custom(
     'Standard differential equations and solutions',
     'Quick reference · diffusion (4j), (4l), (4p); charge control (13a), (13b)',
@@ -219,6 +328,9 @@ export function organizeEightPageGuide(markups, documentStart, chrome, temp, cat
     [implant, 13],
     ['Polysilicon gate depletion', 13],
     ['25. NMOS and PMOS current', 14],
+    [resistor, 15],
+    [leakage, 15],
+    [velocity, 16],
   ];
   const units = [];
   function flatten(sequence) {
@@ -254,7 +366,7 @@ export function organizeEightPageGuide(markups, documentStart, chrome, temp, cat
   }
   const early = flatten(first),
     late = flatten(last);
-  const extraCss = `<style>.ode-summary table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7pt;line-height:1.15}.ode-summary th,.ode-summary td{border:0.5px solid #b8ccd2;padding:4px;vertical-align:top}.ode-summary th{background:#edf3f6;text-align:left}.ode-summary th:first-child{width:42%}.ode-summary b{display:block;color:var(--category-color);margin-bottom:3px}.ode-summary .ode-math{font-size:7.6pt;color:var(--category-color);margin:3px 0}.flow-unit{display:flow-root}.chronological .formula{margin:2px 0 3px}.chronological .formula .math{font-size:9.2pt;line-height:1.15}.chronological .formula.compact .math{font-size:8.5pt;line-height:1.15}.chronological .formula .purpose{font-size:7pt;line-height:1.1}.chronological .topic{margin:3px 0 2px;padding-bottom:2px}.chronological .topic strong{font-size:9.5pt}.chronological .topic span{font-size:6.5pt;margin-top:2px}.chronological .note{font-size:7pt;line-height:1.1;padding:3px 5px;margin:3px 0}.chronological .xref{font-size:7pt;margin:2px 0}.requested-slide img{display:block;width:100%;height:auto}.chronological .route{font-size:6.8pt!important}</style>`;
+  const extraCss = `<style>.ode-summary table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:6.8pt;line-height:1.15}.ode-summary th,.ode-summary td{border:0.5px solid #b8ccd2;padding:4px;vertical-align:top}.ode-summary th{background:#edf3f6;text-align:left}.ode-summary th:first-child{width:42%}.ode-summary b{display:block;color:var(--category-color);margin-bottom:3px}.ode-summary .ode-math{font-size:7.6pt;color:var(--category-color);margin:3px 0}.flow-unit{display:flow-root}.page.eight.chronological .formula{margin:1px 0 2px}.chronological .formula .math{font-size:9.2pt;line-height:1.15}.chronological .formula.compact .math{font-size:8.5pt;line-height:1.15}.chronological .formula.compact[data-category="mosfet"] .math{font-size:8.1pt;line-height:1.13}.chronological .formula .purpose{font-size:6.8pt;line-height:1.1}.chronological .topic{margin:3px 0 2px;padding-bottom:2px}.chronological .topic strong{font-size:9.5pt}.chronological .topic span{font-size:6.5pt;margin-top:2px}.chronological .note{font-size:6.8pt;line-height:1.1;padding:3px 5px;margin:3px 0}.chronological .xref{font-size:7pt;margin:2px 0}.requested-slide img{display:block;width:93%;height:auto;margin-inline:auto}.chronological .route{font-size:6.8pt!important}</style>`;
   function unitHtml(u) {
     return `<div class="flow-unit ${u.html.includes('data-category="mos"') ? 'mos' : ''}" data-unit="${u.id}">${u.html}</div>`;
   }
@@ -307,6 +419,9 @@ export function organizeEightPageGuide(markups, documentStart, chrome, temp, cat
           col = [];
           used = 0;
         }
+        // Rendering repeats a topic heading when a column starts mid-topic.
+        // Reserve room for its two-line title and source, not only equations.
+        if (!col.length && !u.first) used = 50;
         col.push(u);
         used += h;
       }
@@ -393,7 +508,7 @@ export function organizeEightPageGuide(markups, documentStart, chrome, temp, cat
         '<p>Lecture 11, slides 12–13. Slide 12’s example assumes ΦM = ΦS, hence VFB = 0; this is not a general MOS requirement.</p></div>';
     } else
       content = `<div class="columns"><div class="column">${renderColumn(page.cols[0])}</div><div class="column">${renderColumn(page.cols[1])}</div></div>`;
-    return `${extraCss}<section class="page eight chronological"><header><h1>ECE 121B &nbsp; Chronological formula reference</h1><div class="meta"><strong>${String(index + 1).padStart(2, '0')} / 08 &nbsp; ${page.slides ? 'Lecture 11 · operating-region slides' : range}</strong><span>Lectures 1–14 / HW 1–5</span></div><div class="route">${categoryLegend}</div></header>${content}<footer><span>Equations numbered continuously (1)–(${equationNumber}). Read left column, then right. L# p# = source slide.</span><span>${index + 1}/8</span></footer></section>`;
+    return `${extraCss}<section class="page eight chronological"><header><h1>ECE 121B &nbsp; Chronological formula reference</h1><div class="meta"><strong>${String(index + 1).padStart(2, '0')} / 08 &nbsp; ${page.slides ? 'Lecture 11 · operating-region slides' : range}</strong><span>Lectures 1–16 / MOSFET problems</span></div><div class="route">${categoryLegend}</div></header>${content}<footer><span>Equations numbered continuously (1)–(${equationNumber}). Read left column, then right. L# p# = source slide.</span><span>${index + 1}/8</span></footer></section>`;
   });
   for (const html of output)
     for (const [, code] of html.matchAll(/\((\d+[a-z]+)\)/g))
