@@ -1,0 +1,518 @@
+// Keep the Midterm 2 PDF intact; append four readable final-exam reference pages.
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { spawnSync } from 'node:child_process';
+import katex from 'katex';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+
+const temp = resolve('tmp/pdfs'),
+  output = resolve('output/pdf'),
+  publicDir = resolve('public/guides');
+for (const dir of [temp, output, publicDir]) mkdirSync(dir, { recursive: true });
+const core = resolve(publicDir, 'ece121b-eight-page-cheat-sheet.pdf');
+const template = resolve(temp, 'ece121b-eight-page-1.html');
+if (!existsSync(template))
+  throw Error('Run the Midterm 2 cheat-sheet builder before this supplement builder.');
+const coreMap = JSON.parse(readFileSync(resolve(temp, 'chronological-equation-map.json'), 'utf8'));
+const ref = (key) =>
+  `(${
+    coreMap[key] ??
+    (() => {
+      throw Error('Unknown core equation ' + key);
+    })()
+  })`;
+let number = Math.max(...Object.values(coreMap).map(Number));
+if (number !== 242)
+  throw Error('Final sheet must start with the preserved 242-equation Midterm 2 edition.');
+const math = (tex) => katex.renderToString(tex, { throwOnError: true, strict: 'ignore' });
+const codes = new Map();
+const eq = (key, tex, purpose, compact = false) => {
+  if (codes.has(key)) throw Error('Duplicate final equation ' + key);
+  const code = ++number;
+  codes.set(key, code);
+  return `<div class="formula${compact ? ' compact' : ''}" data-category="mosfet"><div class="math">${math(tex)}</div><div class="purpose"><span class="eq-number">(${code})</span>${purpose}</div></div>`;
+};
+const topic = (title, source) =>
+  `<div class="topic" data-category="mosfet"><strong>${title}</strong><span>${source}</span></div>`;
+const note = (text) => `<div class="note">${text}</div>`;
+const scaling = (rows) =>
+  `<table class="scaling-table" data-category="mosfet"><thead><tr><th>Quantity</th><th>Constant field</th><th>Field × a</th></tr></thead><tbody>${rows
+    .map(([key, label, constant, general]) => {
+      const code = ++number;
+      codes.set(key, code);
+      return `<tr><td><span class="eq-number">(${code})</span>${label}</td><td>${math(constant)}</td><td>${math(general)}</td></tr>`;
+    })
+    .join('')}</tbody></table>`;
+const pages = [
+  {
+    title: 'Lecture 15 · Channel charge, resistance and long-channel current',
+    left: [
+      topic(
+        'Gate control and the MOSFET as a resistor',
+        'L14 p10–12; L15 p4–7 · effective mobility, low drain bias',
+      ),
+      note(
+        `Pages 1–8 reproduce the Midterm 2 sheet unchanged. These four pages extend it through Lecture 16; equation numbers continue after (242). Use threshold/work-function equations ${ref('22j')}, ${ref('22k')}, ${ref('23a')}–${ref('23h')} in the core. Primes mean per area; φF is a positive magnitude.`,
+      ),
+      eq(
+        'cox',
+        String.raw`C_{oxe}'=\frac{\varepsilon_{ox}}{T_{oxe}},\qquad \beta_{n,p}=\mu_{eff,n,p}C_{oxe}'\frac WL`,
+        'Effective oxide capacitance in F/cm²; β in A/V² if mobility is cm²/(V·s). W is channel width, L is channel length.',
+      ),
+      eq(
+        'ron',
+        String.raw`\begin{aligned}n:\ R_{on}&\simeq[\mu_nC_{oxe}'(W/L)(V_{GS}-V_{TN})]^{-1}\\p:\ R_{on}&\simeq[\mu_pC_{oxe}'(W/L)(V_{SG}-|V_{TP}|)]^{-1}\end{aligned}`,
+        'Above threshold and drain bias much smaller than overdrive. This is triode operation approximated as a resistor.',
+        true,
+      ),
+      eq(
+        'requiredGate',
+        String.raw`\begin{aligned}n:\ V_{GS}&=V_{TN}+\frac1{R_{on}\mu_nC_{oxe}'(W/L)}\\p:\ V_{SG}&=|V_{TP}|+\frac1{R_{on}\mu_pC_{oxe}'(W/L)}\end{aligned}`,
+        'Find gate bias for a target resistance. If μeff depends on the vertical field, iterate guess μ → gate bias → field → read μ again.',
+        true,
+      ),
+      eq(
+        'sheet',
+        String.raw`\begin{aligned}n:\ n_{sheet}&=\frac{|Q_{inv}'|}{q}=\frac{C_{oxe}'(V_{GS}-V_{TN})}{q}\\p:\ p_{sheet}&=\frac{|Q_{inv}'|}{q}=\frac{C_{oxe}'(V_{SG}-|V_{TP}|)}{q}\end{aligned}`,
+        'Low drain bias: mobile channel carriers per cm². This excludes fixed depletion charge. Total gate charge still balances all silicon charge.',
+        true,
+      ),
+      eq(
+        'electronField',
+        String.raw`\mathcal E_{eff,n}\simeq\frac{|Q_{dep}'|+|Q_{inv}'|/2}{\varepsilon_{Si}}\approx\frac{V_{GS}+V_{TN}+0.2\,\mathrm V}{6T_{oxe}}`,
+        'NMOS vertical-field estimate for the lecture mobility curve. Thickness in cm gives V/cm; divide by 10⁶ for MV/cm. This is not the lateral field VDS/L.',
+        true,
+      ),
+      eq(
+        'holeField',
+        String.raw`\mathcal E_{eff,p}\simeq\frac{|Q_{dep}'|+|Q_{inv}'|/3}{\varepsilon_{Si}}\approx\frac{V_{SG}+1.5|V_{TP}|+0.25\,\mathrm V}{6T_{oxe}}`,
+        'PMOS hole-curve estimate, expressed with positive VSG and |VTP| for an enhancement PMOS. Use effective channel mobility, not bulk mobility.',
+        true,
+      ),
+      note(
+        'Stronger vertical field generally reduces mobility on the high-field side of the universal mobility curve. A larger gate voltage adds channel charge but also changes scattering. Mobilities explicitly supplied by a problem do not need iteration.',
+      ),
+    ].join(''),
+    right: [
+      topic(
+        'Bulk charge and pinch-off',
+        'L15 p4–10, 13–15 · use m = 1 for the simpler square-law model',
+      ),
+      eq(
+        'm',
+        String.raw`m=1+\frac{C_{dep,T}'}{C_{oxe}'}=1+\frac{\varepsilon_{Si}T_{oxe}}{\varepsilon_{ox}W_T}\approx1+\frac{3T_{oxe}}{W_T}`,
+        'Cdep,T′ = εSi/WT. Extra depletion charge toward the drain reduces inversion charge and causes earlier pinch-off.',
+        true,
+      ),
+      eq(
+        'local',
+        String.raw`Q_{inv,n}'(y)\approx-C_{oxe}'[V_{GS}-V_{TN}-mV(y)]`,
+        'Channel potential V(y) is relative to source. The gradual-channel bulk-charge approximation treats m as constant; m = 1 neglects longitudinal depletion variation.',
+        true,
+      ),
+      eq(
+        'triode',
+        String.raw`\begin{aligned}n:\ I_D&=\mu_nC_{oxe}'\frac WL[(V_{GS}-V_{TN})V_{DS}-\tfrac m2V_{DS}^2]\\p:\ |I_D|&=\mu_pC_{oxe}'\frac WL[(V_{SG}-|V_{TP}|)V_{SD}-\tfrac m2V_{SD}^2]\end{aligned}`,
+        'Triode: positive drain-bias magnitude below its saturation-onset value. These extend core equation ' +
+          ref('25a') +
+          ' by including m.',
+        true,
+      ),
+      eq(
+        'satVoltage',
+        String.raw`V_{DS,sat}=\frac{V_{GS}-V_{TN}}m,\qquad V_{SD,sat}=\frac{V_{SG}-|V_{TP}|}m`,
+        'Drain-end inversion charge reaches zero. Both devices must be above threshold in the appropriate polarity.',
+        true,
+      ),
+      eq(
+        'satCurrent',
+        String.raw`\begin{aligned}n:\ I_{D,sat}&=\frac{\mu_nC_{oxe}'W}{2mL}(V_{GS}-V_{TN})^2\\p:\ |I_{D,sat}|&=\frac{\mu_pC_{oxe}'W}{2mL}(V_{SG}-|V_{TP}|)^2\end{aligned}`,
+        'Long-channel saturation. The triode parabola stops at pinch-off; do not extend it into a falling-current branch.',
+        true,
+      ),
+      eq(
+        'clm',
+        String.raw`I_D\simeq I_{D,sat,0}[1+\lambda(V_{DS}-V_{DS,sat})]`,
+        'Lecture 15 modulation convention, NMOS in saturation. PMOS magnitudes use VSD and VSD,sat. Core ' +
+          ref('25c') +
+          ' uses a different fitted intercept convention; follow the problem’s definition.',
+        true,
+      ),
+      topic('Body effect', 'L15 p10–11 · reverse source/body bias increases |threshold|'),
+      eq(
+        'body',
+        String.raw`\begin{aligned}V_{TN}&=V_{TN0}+\gamma_n[\sqrt{2\phi_F+V_{SB}}-\sqrt{2\phi_F}]\\|V_{TP}|&=|V_{TP0}|+\gamma_p[\sqrt{2\phi_F+V_{BS}}-\sqrt{2\phi_F}]\end{aligned}`,
+        'NMOS uses reverse bias VSB ≥ 0; enhancement PMOS uses VBS ≥ 0. At fixed gate-to-source bias, larger threshold magnitude reduces current.',
+        true,
+      ),
+      eq(
+        'gamma',
+        String.raw`\gamma_n=\frac{\sqrt{2q\varepsilon_{Si}N_A}}{C_{ox}'},\qquad\gamma_p=\frac{\sqrt{2q\varepsilon_{Si}N_D}}{C_{ox}'}`,
+        'γ has units √V. Source tied to body gives zero body-bias threshold shift. Keep gate/source/body voltage references consistent.',
+        true,
+      ),
+    ].join(''),
+  },
+  {
+    title: 'Lecture 15 · Subthreshold leakage and optional small-signal models',
+    left: [
+      topic(
+        'Barrier control and subthreshold swing',
+        'L15 p16–19 · current below strong inversion is diffusion-limited',
+      ),
+      eq(
+        'divider',
+        String.raw`\frac{d\psi_s}{dV_{GS}}\approx\frac1m=\frac{C_{oxe}'}{C_{oxe}'+C_{dep}'}`,
+        'Only part of a gate-voltage change lowers the source injection barrier. Smaller m means stronger gate control.',
+      ),
+      eq(
+        'subthreshold',
+        String.raw`I_D\propto\exp\!\left(\frac{V_{GS}}{mV_{thermal}}\right),\qquad V_{thermal}=\frac{kT}{q}`,
+        'Approximate exponential dependence at fixed drain/body bias and roughly constant m. For PMOS, use current magnitude and VSG.',
+        true,
+      ),
+      eq(
+        'swing',
+        String.raw`S=\frac{dV_{GS}}{d\log_{10}|I_D|}=m\frac{kT}{q}\ln10`,
+        'S is volts per decade; multiply by 1000 for mV/dec. One decade means a tenfold current change.',
+      ),
+      eq(
+        'swing300',
+        String.raw`S\approx m(59.6\,\mathrm{mV/dec})\quad(300\,\mathrm K)`,
+        'Ideal conventional thermal limit: about 60 mV/dec at m = 1. Lower temperature or smaller Cdep′/Coxe′ improves swing.',
+      ),
+      eq(
+        'currentRatio',
+        String.raw`\begin{aligned}n:\ \frac{I_D}{I_{ref}}&=10^{(V_{GS}-V_{ref})/S}\\p:\ \frac{|I_D|}{|I_{ref}|}&=10^{(V_{SG}-V_{ref,SG})/S}\end{aligned}`,
+        'Use S in V/dec when voltage is in V. Reference and target currents must have the same W/L normalization and drain bias.',
+        true,
+      ),
+      eq(
+        'decades',
+        String.raw`N_{dec}=\log_{10}\!\frac{I_{high}}{I_{low}},\qquad |\Delta V_G|=SN_{dec}`,
+        'Example: 100 nA → 10 pA is four decades, so gate bias must decrease by 4S for NMOS.',
+      ),
+      eq(
+        'minThreshold',
+        String.raw`\begin{aligned}V_{TN,min}&=V_{GS,off}+S\log_{10}\!\frac{I_{crit}}{I_{off,max}}\\|V_{TP}|_{min}&=V_{SG,off}+S\log_{10}\!\frac{|I_{crit}|}{|I_{off,max}|}\end{aligned}`,
+        'If the problem defines threshold at Icrit. This current-defined threshold need not equal the electrostatic 2φF threshold exactly.',
+        true,
+      ),
+      note(
+        'For Toxe = 2 nm and WT = 35 nm: m ≈ 1.17, S ≈ 70 mV/dec. With Icrit = 100 nA and Ioff ≤ 10 pA at zero gate bias, the minimum current-defined threshold is about 0.28 V. If the allowed leakage equals Icrit, this ideal criterion permits threshold at zero gate bias.',
+      ),
+      note(
+        'Lower threshold increases drive current at a fixed supply, but increases off-current exponentially. Smaller swing allows a lower threshold for the same leakage target. Thinner or higher-k oxide increases gate coupling; lower body doping reduces depletion capacitance.',
+      ),
+    ].join(''),
+    right: [
+      topic(
+        'Threshold extraction and transconductance',
+        'L15 p12, 20 · small-signal material is marked optional in the lecture',
+      ),
+      eq(
+        'extractThreshold',
+        String.raw`I_D\approx\mu_nC_{oxe}'\frac WL V_{DS}[V_{GS}-V_{TN}-mV_{DS}/2]`,
+        'At fixed small VDS, extrapolate the linear ID–VGS portion. Its voltage-axis intercept is VTN + mVDS/2, approximately VTN as VDS → 0.',
+        true,
+      ),
+      eq(
+        'linearize',
+        String.raw`i_d=g_mv_{gs}+g_{ds}v_{ds}\quad(\text{fixed body bias})`,
+        'Lowercase quantities are small changes around the DC operating point, not total terminal values.',
+      ),
+      eq(
+        'gm',
+        String.raw`g_m=\left.\frac{\partial I_D}{\partial V_{GS}}\right|_{V_{DS},V_{SB}}\approx\frac{\mu_nC_{oxe}'W}{mL}(V_{GS}-V_{TN})`,
+        'Saturation derivative with μeff, m and threshold treated as constants. PMOS transconductance magnitude uses μp and VSG−|VTP|.',
+        true,
+      ),
+      eq(
+        'gmRatio',
+        String.raw`g_m\approx\frac{2I_D}{V_{GS}-V_{TN}}`,
+        'Long-channel square-law saturation, ignoring modulation. PMOS magnitude: 2|ID|/(VSG−|VTP|).',
+      ),
+      eq(
+        'gds',
+        String.raw`g_{ds}=\left.\frac{\partial I_D}{\partial V_{DS}}\right|_{V_{GS}}\approx\lambda I_{D,sat,0},\qquad r_o=\frac1{g_{ds}}`,
+        'Ideal saturation gives gds = 0 and infinite ro. Channel-length modulation creates finite output conductance.',
+        true,
+      ),
+      topic(
+        'Capacitance and unity-current-gain frequency',
+        'L15 p21–22 · optional; simplified intrinsic model',
+      ),
+      eq(
+        'gateCap',
+        String.raw`C_G\approx WLC_{oxe}',\qquad |i_g|\approx\omega C_G|v_{gs}|`,
+        'Total gate capacitance is per-area capacitance multiplied by channel area. Overlap, junction and other parasitics add loading.',
+      ),
+      eq(
+        'gain',
+        String.raw`|A_i|\approx\frac{g_m}{\omega C_G}`,
+        'Approximate output current gm vgs divided by the gate charging current; assumes output-conductance effects are small.',
+      ),
+      eq(
+        'ft',
+        String.raw`f_T\approx\frac{g_m}{2\pi C_G}\approx\frac{\mu_n(V_{GS}-V_{TN})}{2\pi mL^2}`,
+        'Frequency where short-circuit current gain magnitude is one. This long-channel estimate improves as L decreases but does not include short-channel transport limits.',
+        true,
+      ),
+      note(
+        'Use μeff, not a bulk mobility read only from doping. A shorter channel can improve speed while increasing leakage and short-channel effects. Unity current gain is a device metric, not a guarantee of useful amplifier gain at fT.',
+      ),
+    ].join(''),
+  },
+  {
+    title: 'Lecture 16 · Constant-field and generalized scaling',
+    left: [
+      topic('Define the scaling factors', 'L16 p4–8 · ratios are new value divided by old value'),
+      eq(
+        'scaleLengths',
+        String.raw`L,W,T_{ox},x_j\ \longrightarrow\ \frac{L,W,T_{ox},x_j}{k},\qquad k>1`,
+        'All horizontal and vertical dimensions shrink. Ideal constant-field scaling also scales supply, overdrive and threshold consistently.',
+      ),
+      eq(
+        'scaleVoltage',
+        String.raw`V_{new}=\frac{a}{k}V_{old},\qquad\mathcal E_{new}=a\mathcal E_{old}`,
+        'Constant-field scaling has a = 1. Generalized scaling uses a > 1 when voltage shrinks less than geometry.',
+      ),
+      scaling([
+        ['scaleN', 'Body doping N', String.raw`k`, String.raw`ak`],
+        ['scaleArea', 'Device area WL', String.raw`k^{-2}`, String.raw`k^{-2}`],
+        ['scaleDensity', 'Devices per chip area', String.raw`k^2`, String.raw`k^2`],
+        ['scaleCox', 'Capacitance per area Cox′', String.raw`k`, String.raw`k`],
+        ['scaleC', 'Total gate capacitance C', String.raw`k^{-1}`, String.raw`k^{-1}`],
+        ['scaleQsheet', 'Inversion sheet charge |Qinv′|', String.raw`1`, String.raw`a`],
+        ['scaleQtotal', 'Total gate charge Q = CV', String.raw`k^{-2}`, String.raw`a/k^2`],
+        ['scaleI', 'Long-channel drive current ID', String.raw`k^{-1}`, String.raw`a^2/k`],
+        ['scaleR', 'Effective on-resistance V/I', String.raw`1`, String.raw`a^{-1}`],
+      ]),
+      note(
+        'The table assumes similar devices, constant mobility, unchanged dielectric permittivity, and long-channel drift/square-law behavior. C per area increases while total C decreases: distinguish those two quantities. Doping must rise to keep depletion widths scaled.',
+      ),
+      eq(
+        'scaleW',
+        String.raw`W_{dep}\propto\sqrt{\frac{V}{N}}\quad\Rightarrow\quad\frac{W_{dep,new}}{W_{dep,old}}=\sqrt{\frac{a/k}{ak}}=\frac1k`,
+        'Depletion widths must shrink with channel length to preserve electrostatic control. This motivates Nnew/Nold = ak.',
+        true,
+      ),
+    ].join(''),
+    right: [
+      topic('Delay, energy and power', 'L16 p4–8 · switching estimates, not static leakage power'),
+      eq(
+        'delay',
+        String.raw`t_d\propto\frac{C_{load}V_{DD}}{I_{eff}}`,
+        'Switching delay is the time needed to move capacitor charge using the available drive current.',
+      ),
+      eq(
+        'switchEnergy',
+        String.raw`E_{switch}\propto CV_{DD}^2`,
+        'Charging energy scale; exact factors depend on whether stored energy or supply energy per transition is being counted.',
+      ),
+      eq(
+        'dynamicPower',
+        String.raw`P_{dyn}\approx\alpha_{sw}CV_{DD}^2f`,
+        'αsw is switching activity, not the field-scaling factor a. At a proportionally scaled operating frequency this agrees with the VI scaling below.',
+      ),
+      scaling([
+        ['scaleDelay', 'Delay CV/I', String.raw`k^{-1}`, String.raw`(ak)^{-1}`],
+        ['scaleFrequency', 'Operating speed ∝ 1/delay', String.raw`k`, String.raw`ak`],
+        ['scaleEnergy', 'Energy per switch CV²', String.raw`k^{-3}`, String.raw`a^2/k^3`],
+        [
+          'scalePower',
+          'Power per function, at scaled speed',
+          String.raw`k^{-2}`,
+          String.raw`a^3/k^2`,
+        ],
+        ['scalePowerDensity', 'Power per chip area', String.raw`1`, String.raw`a^3`],
+      ]),
+      note(
+        'Constant-field scaling ideally makes circuits smaller, faster and lower-power per function without increasing power density. Generalized scaling raises electric fields and power density. These trends assume voltage and device parameters scale as specified; velocity saturation can invalidate the square-law current scaling.',
+      ),
+      topic('Why actual voltage scaling is limited', 'L15 p18–19; L16 p7–8'),
+      eq(
+        'thresholdLeakTradeoff',
+        String.raw`\frac{I_{off,new}}{I_{off,old}}\approx10^{-\Delta V_{TN}/S}\quad(\text{same gate/drain bias})`,
+        'Lowering NMOS threshold by S increases off-current tenfold. PMOS uses the change in threshold magnitude. S must use the same voltage units.',
+      ),
+      note(
+        'Keeping leakage small prevents threshold from shrinking arbitrarily. Supply voltage therefore may not shrink with length, causing larger fields, reliability stress and power density. This is why the ideal constant-field table is a reference model rather than an unlimited technology prediction.',
+      ),
+    ].join(''),
+  },
+  {
+    title: 'Lecture 16 · Velocity saturation and short-channel effects',
+    left: [
+      topic(
+        'Lateral field and carrier speed',
+        'L16 p9–16 · distinguish vertical-field mobility from lateral transport',
+      ),
+      eq(
+        'lateralField',
+        String.raw`\mathcal E_{lat}\sim\frac{V_{DS}}L,\qquad v\approx\mu_{eff}\mathcal E_{lat}\quad(\text{low field})`,
+        'A shorter channel reaches high lateral field at a smaller drain voltage. Vertical field sets mobility; lateral field drives source-to-drain transport.',
+        true,
+      ),
+      eq(
+        'esat',
+        String.raw`\mathcal E_{sat}=\frac{2v_{sat}}{\mu_{eff}}`,
+        'Lecture model: vsat,n = 8×10⁶ cm/s; vsat,p ≈ 6×10⁶ cm/s. Use L in cm when multiplying Esat in V/cm.',
+      ),
+      eq(
+        'velocityLaw',
+        String.raw`v\simeq\begin{cases}\dfrac{\mu_{eff}\mathcal E}{1+\mathcal E/\mathcal E_{sat}}&\mathcal E<\mathcal E_{sat}\\v_{sat}&\mathcal E\ge\mathcal E_{sat}\end{cases}`,
+        'This piecewise law joins at v = vsat because Esat = 2vsat/μ. Do not mix Esat definitions from different empirical models.',
+      ),
+      eq(
+        'velocityVds',
+        String.raw`\begin{aligned}n:\ V_{DS,sat}&=\left[\frac m{V_{GS}-V_{TN}}+\frac1{\mathcal E_{sat,n}L}\right]^{-1}\\p:\ V_{SD,sat}&=\left[\frac m{V_{SG}-|V_{TP}|}+\frac1{\mathcal E_{sat,p}L}\right]^{-1}\end{aligned}`,
+        'Combines pinch-off and velocity-saturation voltage scales. Use m from the Lecture 15 supplement.',
+        true,
+      ),
+      eq(
+        'velocityLinear',
+        String.raw`I_{D,lin}=\frac{\mu_nC_{oxe}'(W/L)[(V_{GS}-V_{TN})V_{DS}-mV_{DS}^2/2]}{1+V_{DS}/(\mathcal E_{sat,n}L)}`,
+        'PMOS current magnitude: replace μn, VGS−VTN, VDS and Esat,n with μp, VSG−|VTP|, VSD and Esat,p.',
+        true,
+      ),
+      eq(
+        'velocityCurrent',
+        String.raw`I_{D,sat}\approx\frac{\mu_nC_{oxe}'W(V_{GS}-V_{TN})^2}{2mL[1+(V_{GS}-V_{TN})/(m\mathcal E_{sat,n}L)]}`,
+        'Lecture saturation-current approximation. Use the corresponding PMOS positive-magnitude variables for holes.',
+        true,
+      ),
+      eq(
+        'velocityLimit',
+        String.raw`\begin{aligned}n:\ I_{D,sat}&\approx WC_{oxe}'v_{sat,n}(V_{GS}-V_{TN})\\p:\ |I_{D,sat}|&\approx WC_{oxe}'v_{sat,p}(V_{SG}-|V_{TP}|)\end{aligned}`,
+        'Strong velocity-saturation limit: linear in overdrive and approximately independent of L, unlike long-channel square law.',
+        true,
+      ),
+    ].join(''),
+    right: [
+      topic(
+        'Decide which saturation mechanism matters',
+        'L16 p11–15 · same physical length can behave differently at different bias',
+      ),
+      eq(
+        'channelCompare',
+        String.raw`\mathcal E_{sat}L\ \gg\ \frac{V_{GS}-V_{TN}}m\quad\Rightarrow\quad\text{long-channel-like}`,
+        'Pinch-off occurs before strong velocity saturation. Comparable or smaller Esat L means the speed limit matters. PMOS uses VSG−|VTP|.',
+        true,
+      ),
+      note(
+        'At fixed threshold and gate bias, decreasing Toxe reduces m and raises the pinch-off voltage scale. The stronger vertical field may lower μeff, raising Esat as well. Decreasing gate overdrive lowers the drain voltage needed for saturation. Re-evaluate mobility if the problem requires it.',
+      ),
+      topic(
+        'Threshold roll-off, DIBL and punchthrough',
+        'L16 p17–21 · electrostatic effects, not the carrier speed limit',
+      ),
+      eq(
+        'dibldef',
+        String.raw`\eta_{DIBL}=-\frac{\Delta V_{TN}}{\Delta V_{DS}},\qquad\Delta V_{TN}\approx-\eta_{DIBL}\Delta V_{DS}`,
+        'Positive η means drain voltage lowers NMOS threshold. Units are V/V, often reported in mV/V. More drain bias lowers the source injection barrier.',
+        true,
+      ),
+      eq(
+        'diblLeak',
+        String.raw`\frac{I_{off,2}}{I_{off,1}}\approx\exp\!\left(\frac{\eta_{DIBL}\Delta V_{DS}}{mV_{thermal}}\right)=10^{\eta_{DIBL}\Delta V_{DS}/S}`,
+        'Approximate leakage increase from the DIBL threshold shift when the reverse-drain current factor is already near saturation.',
+        true,
+      ),
+      eq(
+        'chargeShare',
+        String.raw`\Delta V_{TN}\approx-\frac{\Delta|Q_{dep,\,supported\ by\ S/D}'|}{C_{ox}'}`,
+        'Charge-sharing estimate: source/drain support more of the depletion charge in a short device, so the gate needs less voltage to invert. Threshold magnitude rolls off as L shrinks.',
+        true,
+      ),
+      eq(
+        'punchthrough',
+        String.raw`W_{dep,S}+W_{dep,D}\ \gtrsim\ L_{subsurface}`,
+        'Qualitative punchthrough condition: deep source/drain depletion regions meet, creating a poorly gate-controlled current path. This is not ordinary channel pinch-off.',
+        true,
+      ),
+      note(
+        'Mitigation: shrink oxide thickness and junction depth with channel length; improve gate coupling; use suitable body doping. A retrograde profile is lightly doped near the surface for mobility and more heavily doped below it to limit deep depletion and punchthrough.',
+      ),
+      topic('Velocity overshoot', 'L16 p16 · beyond a local steady-state velocity model'),
+      note(
+        'When L approaches a mean free path, some carriers cross with few scattering events. Their average transit speed can exceed the bulk steady-state vsat: velocity overshoot or quasi-ballistic transport. The local drift and saturation-speed approximations become less accurate.',
+      ),
+      note(
+        'Keep the mechanisms separate: tapering reduces drain-end channel charge; pinch-off marks long-channel saturation; channel-length modulation shortens the conducting channel after pinch-off; velocity saturation limits speed; DIBL lowers the source barrier; punchthrough creates a deep leakage path.',
+      ),
+    ].join(''),
+  },
+];
+
+const sourceHtml = readFileSync(template, 'utf8');
+const head = sourceHtml.slice(0, sourceHtml.indexOf('</head>'));
+const legend = sourceHtml.match(/<div class="category-key">[\s\S]*?<\/div>/)?.[0];
+if (!legend) throw Error('Missing shared color legend.');
+const css = `<style>.page.eight.final-supp header{height:.62in;margin-bottom:.13in}.page.eight.final-supp .topic{margin:5px 0 3px;padding-bottom:3px}.page.eight.final-supp .topic strong{font-size:10pt}.page.eight.final-supp .topic span{font-size:7pt}.page.eight.final-supp .formula{margin:5px 0 7px}.page.eight.final-supp .formula .math{font-size:10.5pt;line-height:1.2}.page.eight.final-supp .formula.compact .math{font-size:9.2pt;line-height:1.15}.page.eight.final-supp .formula .purpose{font-size:8pt;line-height:1.2}.page.eight.final-supp .note{font-size:8pt;line-height:1.3;margin:6px 0}.scaling-table{width:100%;border-collapse:collapse;font-size:9pt;margin:7px 0}.scaling-table th,.scaling-table td{border:1px solid #d1dee5;padding:7px 5px}.scaling-table th{background:#eaf1f7;text-align:left}.scaling-table td:not(:first-child){text-align:center}.scaling-table .katex{font-size:1.08em}.final-supp footer{font-size:6.8pt}</style>`;
+const chrome = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const python =
+  process.env.PYTHON ||
+  resolve(
+    process.env.USERPROFILE ?? '',
+    '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe',
+  );
+const pdfs = [];
+for (const [index, page] of pages.entries()) {
+  const pageNo = index + 9;
+  const markup = `<section class="page eight final-supp"><header><h1>ECE 121B &nbsp; Final exam formula reference</h1><div class="meta"><strong>${pageNo} / 12 &nbsp; ${page.title}</strong></div><div class="route">${legend}</div></header><div class="columns"><div class="column">${page.left}</div><div class="column">${page.right}</div></div><footer><span>Final supplement · first eight pages preserve the Midterm 2 core · equations continue in reading order</span><span>${pageNo}/12</span></footer></section>`;
+  const html = resolve(temp, `ece121b-final-page-${pageNo}.html`),
+    pdf = resolve(temp, `ece121b-final-page-${pageNo}.pdf`);
+  writeFileSync(html, `${head}${css}</head><body>${markup}</body></html>`);
+  const result = spawnSync(
+    chrome,
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--no-sandbox',
+      '--disable-extensions',
+      '--no-pdf-header-footer',
+      `--user-data-dir=${resolve(temp, 'chrome-final-' + pageNo)}`,
+      `--print-to-pdf=${pdf}`,
+      pathToFileURL(html).href,
+    ],
+    { encoding: 'utf8', timeout: 60000 },
+  );
+  if (result.status !== 0)
+    throw Error('Failed to render final page ' + pageNo + ': ' + result.stderr);
+  pdfs.push(pdf);
+}
+const target = resolve(output, 'ece121b-twelve-page-cheat-sheet.pdf');
+const merge = spawnSync(
+  python,
+  [
+    '-c',
+    'from pypdf import PdfWriter; import sys; w=PdfWriter(); [w.append(p) for p in sys.argv[2:]]; w.write(sys.argv[1])',
+    target,
+    core,
+    ...pdfs,
+  ],
+  { encoding: 'utf8', timeout: 60000 },
+);
+if (merge.status !== 0) throw Error(merge.stderr);
+const task = getDocument({ data: new Uint8Array(readFileSync(target)), verbosity: 0 });
+try {
+  if ((await task.promise).numPages !== 12)
+    throw Error('Final sheet must have exactly twelve pages.');
+} finally {
+  await task.destroy();
+}
+const labels = pages.flatMap((p) =>
+  [...(p.left + p.right).matchAll(/class="eq-number">\((\d+)\)/g)].map((m) => +m[1]),
+);
+if (labels.some((label, index) => label !== index + 243))
+  throw Error('Final equation numbering is not continuous.');
+writeFileSync(
+  resolve(temp, 'final-equation-map.json'),
+  JSON.stringify(Object.fromEntries(codes), null, 2),
+);
+copyFileSync(target, resolve(publicDir, 'ece121b-twelve-page-cheat-sheet.pdf'));
+console.log(
+  `Built twelve-page final sheet: unchanged eight-page core + four supplement pages; equations (1)–(${number}).`,
+);

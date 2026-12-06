@@ -6,12 +6,20 @@ import { PdfSlide } from './LectureReader';
 
 const sheets = [
   {
+    id: 'final',
+    title: 'Twelve-page cheat sheet (Final)',
+    file: '/guides/ece121b-twelve-page-cheat-sheet.pdf',
+    pages: 12,
+    description:
+      'Final exam version: the eight-page Midterm 2 sheet, followed by four pages for Lectures 15–16. Includes MOSFET resistance, bulk charge, body effect, subthreshold leakage, small-signal models, scaling, velocity saturation, and short-channel effects.',
+  },
+  {
     id: 'eight',
-    title: 'Eight-page cheat sheet',
+    title: 'Eight-page cheat sheet (Midterm 2)',
     file: '/guides/ece121b-eight-page-cheat-sheet.pdf',
     pages: 8,
     description:
-      'Equations in lecture order through Lecture 16, including MOSFET resistance, bulk-charge corrections, subthreshold leakage, and velocity saturation. Paired p-type/n-type formulas, continuous equation numbers, and reduced Lecture 11 slides 12–13.',
+      'Preserved Midterm 2 version for Lectures 1–14: 242 continuously numbered equations, category colors, and reduced Lecture 11 slides 12–13.',
   },
   {
     id: 'full',
@@ -40,7 +48,7 @@ function SheetPage({ document, page }: { document: PDFDocumentProxy; page: numbe
 }
 
 export default function CheatSheet() {
-  const [sheetId, setSheetId] = useState<(typeof sheets)[number]['id']>('eight');
+  const [sheetId, setSheetId] = useState<(typeof sheets)[number]['id']>('final');
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [loadedFile, setLoadedFile] = useState('');
   const [error, setError] = useState('');
@@ -105,7 +113,10 @@ export default function CheatSheet() {
           </a>
         </div>
       </aside>
-      <p>Choose the new eight-page sheet, the earlier four-page version, or the short sheet.</p>
+      <p>
+        Choose the twelve-page final sheet, the preserved eight-page Midterm 2 sheet, or an earlier
+        version.
+      </p>
       <div className="cheat-sheet-tabs" role="group" aria-label="Choose a cheat sheet">
         {sheets.map((item) => (
           <button
