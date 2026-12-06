@@ -1,10 +1,11 @@
-// Keep the Midterm 2 PDF intact; append four readable final-exam reference pages.
+// Preserve the archived Midterm 2 PDF; style its content for the final edition.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import katex from 'katex';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { styleFinalHtml } from './style-final-equations.mjs';
 
 const temp = resolve('tmp/pdfs'),
   output = resolve('output/pdf'),
@@ -53,7 +54,7 @@ const pages = [
         'L14 p10–12; L15 p4–7 · effective mobility, low drain bias',
       ),
       note(
-        `Pages 1–8 reproduce the Midterm 2 sheet unchanged. These four pages extend it through Lecture 16; equation numbers continue after (242). Use threshold/work-function equations ${ref('22j')}, ${ref('22k')}, ${ref('23a')}–${ref('23h')} in the core. Primes mean per area; φF is a positive magnitude.`,
+        `Pages 1–8 retain the Midterm 2 equations with input/constant emphasis. Pages 9–12 add Lectures 15–16. Threshold/work-function references: ${ref('22j')}, ${ref('22k')}, ${ref('23a')}–${ref('23h')}. φF is a positive magnitude.`,
       ),
       eq(
         'cox',
@@ -81,7 +82,7 @@ const pages = [
       eq(
         'sheet',
         String.raw`\begin{aligned}n:\ n_{sheet}&=\frac{|Q_{inv}'|}{q}=\frac{C_{oxe}'(V_{GS}-V_{TN})}{q}\\p:\ p_{sheet}&=\frac{|Q_{inv}'|}{q}=\frac{C_{oxe}'(V_{SG}-|V_{TP}|)}{q}\end{aligned}`,
-        `Low drain bias: mobile carriers per cm², excluding fixed dopants. Signed inversion charge is in core ${ref('23h')}; NMOS electron charge is negative.`,
+        `Per cm², not cm³. Also ${math(String.raw`N_{inv}=\frac{\varepsilon_{ox}(V_{GS}-V_{TN})}{qt_{oxe}}`)}. NMOS charge is negative; see ${ref('23h')}.`,
         true,
       ),
       eq(
@@ -494,12 +495,16 @@ const python =
     '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe',
   );
 const pdfs = [];
-for (const [index, page] of pages.entries()) {
-  const pageNo = index + 9;
+for (let pageNo = 1; pageNo <= 12; pageNo++) {
+  const page = pages[pageNo - 9] ?? { title: '', left: '', right: '' };
   const markup = `<section class="page eight final-supp"><header><h1>ECE 121B &nbsp; Final exam formula reference</h1><div class="meta"><strong>${pageNo} / 12 &nbsp; ${page.title}</strong></div><div class="route">${legend}</div></header><div class="columns"><div class="column">${page.left}</div><div class="column">${page.right}</div></div><footer><span>Final supplement · first eight pages preserve the Midterm 2 core · equations continue in reading order</span><span>${pageNo}/12</span></footer></section>`;
   const html = resolve(temp, `ece121b-final-page-${pageNo}.html`),
     pdf = resolve(temp, `ece121b-final-page-${pageNo}.pdf`);
-  writeFileSync(html, `${head}${css}</head><body>${markup}</body></html>`);
+  const unstyled =
+    pageNo <= 8
+      ? readFileSync(resolve(temp, `ece121b-eight-page-${pageNo}.html`), 'utf8')
+      : `${head}${css}</head><body>${markup}</body></html>`;
+  writeFileSync(html, styleFinalHtml(unstyled, pageNo));
   const result = spawnSync(
     chrome,
     [
@@ -525,7 +530,6 @@ const merge = spawnSync(
     '-c',
     'from pypdf import PdfWriter; import sys; w=PdfWriter(); [w.append(p) for p in sys.argv[2:]]; w.write(sys.argv[1])',
     target,
-    core,
     ...pdfs,
   ],
   { encoding: 'utf8', timeout: 60000 },
@@ -549,5 +553,5 @@ writeFileSync(
 );
 copyFileSync(target, resolve(publicDir, 'ece121b-twelve-page-cheat-sheet.pdf'));
 console.log(
-  `Built twelve-page final sheet: unchanged eight-page core + four supplement pages; equations (1)–(${number}).`,
+  `Built twelve-page final sheet with input/constant emphasis; archived eight-page PDF unchanged; equations (1)–(${number}).`,
 );

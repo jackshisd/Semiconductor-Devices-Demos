@@ -11,7 +11,7 @@ const sheets = [
     file: '/guides/ece121b-twelve-page-cheat-sheet.pdf',
     pages: 12,
     description:
-      'Final exam version: the eight-page Midterm 2 sheet, followed by four pages for Lectures 15–16. Includes MOSFET resistance, bulk charge, body effect, subthreshold leakage, small-signal models, scaling, velocity saturation, and short-channel effects.',
+      'Final exam version: Lectures 1–16 with bold prerequisite inputs and muted gray constants; a notation legend appears on every page. Includes MOSFET resistance, bulk charge, body effect, subthreshold leakage, small-signal models, scaling, velocity saturation, and short-channel effects.',
   },
   {
     id: 'eight',
