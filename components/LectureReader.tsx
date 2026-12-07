@@ -368,12 +368,20 @@ export default function LectureReader({ lecture }: { lecture: Lecture }) {
   const trackVisibleSlide = () => {
     const viewport = continuousScroll.current;
     if (!viewport) return;
-    const marker = viewport.scrollTop + viewport.clientHeight * 0.35;
     const pages = viewport.querySelectorAll<HTMLElement>('[data-slide]');
-    let visible = 1;
+    const top = viewport.scrollTop;
+    const bottom = top + viewport.clientHeight;
+    let visible = slide;
+    let largestVisibleArea = 0;
     for (const page of pages) {
-      if (page.offsetTop <= marker) visible = Number(page.dataset.slide);
-      else break;
+      const overlap = Math.max(
+        0,
+        Math.min(bottom, page.offsetTop + page.offsetHeight) - Math.max(top, page.offsetTop),
+      );
+      if (overlap > largestVisibleArea) {
+        largestVisibleArea = overlap;
+        visible = Number(page.dataset.slide);
+      }
     }
     if (visible !== slide) {
       setSlide(visible);
@@ -594,12 +602,17 @@ export default function LectureReader({ lecture }: { lecture: Lecture }) {
               Array.from({ length: pageCount }, (_, offset) => {
                 const page = offset + 1;
                 return (
-                  <div key={page} className="pdf-continuous-page" data-slide={page} style={{ aspectRatio: slideAspectRatio }}>
-                    {Math.abs(page - slide) <= 2 && (
+                  <div
+                    key={page}
+                    className="pdf-continuous-page"
+                    data-slide={page}
+                    style={{ aspectRatio: slideAspectRatio, width: `${zoom * 100}%` }}
+                  >
+                    {Math.abs(page - slide) <= 3 && (
                       <PdfSlide
                         document={document}
                         slide={page}
-                        zoom={zoom}
+                        zoom={1}
                         onAspectRatio={setSlideAspectRatio}
                         explanation={explanationForSlide(lecture.id, page)}
                         showAnnotations={showExplanations}

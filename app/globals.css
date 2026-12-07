@@ -3894,23 +3894,22 @@ main:focus {
 /* Continuous lecture reader: the visible page controls the linked demo. */
 .pdf-stage.pdf-continuous {
   position: relative;
-  height: min(72vh, 780px);
+  height: calc(76vh - 100px);
   min-height: 500px;
-  overflow-y: auto;
-  overflow-x: hidden;
+  overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
+  background: #e7eeee;
 }
 .pdf-continuous-page {
   position: relative;
-  width: 100%;
   min-height: 180px;
-  border-bottom: 10px solid #e7eeee;
+  margin: 0 auto 10px;
   background: #fff;
 }
-.pdf-continuous-page:last-child { border-bottom: 0; }
+.pdf-continuous-page:last-child { margin-bottom: 0; }
 .pdf-continuous-page .pdf-slide-container { position: absolute; inset: 0; }
-.pdf-continuous-page .pdf-canvas-scroll { overscroll-behavior: contain; }
+.pdf-continuous-page .pdf-canvas-scroll { overflow: visible; }
 .theme-button {
   display: inline-flex;
   align-items: center;
@@ -3962,9 +3961,8 @@ html[data-theme='dark'] .theme-button:hover { background: #2d5060; }
 html[data-theme='dark'] .pdf-toolbar,
 html[data-theme='dark'] .pdf-reader-footer,
 html[data-theme='dark'] .slide-index { background: #203844; color: #c4d4dc; }
-html[data-theme='dark'] .pdf-stage,
+html[data-theme='dark'] .pdf-stage { background: #274250; color: #25323a; }
 html[data-theme='dark'] .pdf-continuous-page { background: #fff; color: #25323a; }
-html[data-theme='dark'] .pdf-continuous-page { border-bottom-color: #274250; }
 html[data-theme='dark'] .lecture-demo-content,
 html[data-theme='dark'] .lecture-linked-demo .controls,
 html[data-theme='dark'] .controls,
