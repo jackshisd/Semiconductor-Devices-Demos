@@ -10,6 +10,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: "try{document.documentElement.dataset.theme=localStorage.getItem('ece121b-theme')||'light'}catch{document.documentElement.dataset.theme='light'}" }} />
+      </head>
       <body>{children}</body>
     </html>
   );

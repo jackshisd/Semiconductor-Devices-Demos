@@ -57,7 +57,8 @@ assert.ok(
 for (const lecture of lectures) {
   const html = readFileSync(resolve(root, `lectures/${lecture.id}.html`), 'utf8');
   assert.match(html, /slide reader/, `${lecture.id}: missing PDF reader`);
-  assert.match(html, /Slide viewing area/, `${lecture.id}: missing slide viewing area`);
+  assert.match(html, /Scrollable lecture slides/, `${lecture.id}: missing scrollable slide reader`);
+  assert.match(html, /pdf-stage pdf-continuous/, `${lecture.id}: missing continuous slide layout`);
   assert.equal(
     readFileSync(resolve(root, '.' + lecture.file))
       .subarray(0, 4)

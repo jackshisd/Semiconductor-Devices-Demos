@@ -3890,3 +3890,90 @@ main:focus {
   font-size: 13px;
   line-height: 1.6;
 }
+
+/* Continuous lecture reader: the visible page controls the linked demo. */
+.pdf-stage.pdf-continuous {
+  position: relative;
+  height: min(72vh, 780px);
+  min-height: 500px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.pdf-continuous-page {
+  position: relative;
+  width: 100%;
+  min-height: 180px;
+  border-bottom: 10px solid #e7eeee;
+  background: #fff;
+}
+.pdf-continuous-page:last-child { border-bottom: 0; }
+.pdf-continuous-page .pdf-slide-container { position: absolute; inset: 0; }
+.pdf-continuous-page .pdf-canvas-scroll { overscroll-behavior: contain; }
+.theme-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-left: 10px;
+  padding: 8px 11px;
+  border: 1px solid #c8d8dc;
+  border-radius: 8px;
+  background: #f7fbfb;
+  color: #305c70;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.theme-button:hover { background: #e9f3f5; }
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --text: #e5eef3;
+  --muted: #afc0ca;
+  --line: #324956;
+  --soft: #1c303b;
+  --blue: #88c8ef;
+}
+html[data-theme='dark'] body { background: #101d27; color: var(--text); }
+html[data-theme='dark'] .sidebar { background: #172b36; }
+html[data-theme='dark'] .brand-mark { border-color: #8dbbd4; color: #b2d9ee; }
+html[data-theme='dark'] .nav-item { color: #b8c9d1; }
+html[data-theme='dark'] .nav-item:hover { background: #23404f; color: #fff; }
+html[data-theme='dark'] .nav-item.selected { background: #234965; color: #bfe5fc; }
+html[data-theme='dark'] .topbar,
+html[data-theme='dark'] .hero,
+html[data-theme='dark'] .experiment-row,
+html[data-theme='dark'] .lecture-card,
+html[data-theme='dark'] .pdf-reader,
+html[data-theme='dark'] .lecture-linked-demo,
+html[data-theme='dark'] .course-notes { background: #192d39; color: var(--text); }
+html[data-theme='dark'] .hero p,
+html[data-theme='dark'] .page-heading p,
+html[data-theme='dark'] .experiment-copy p { color: #b3c4cd; }
+html[data-theme='dark'] .theme-button,
+html[data-theme='dark'] .lecture-switcher select,
+html[data-theme='dark'] .lecture-demo-picker select,
+html[data-theme='dark'] .lecture-switcher a,
+html[data-theme='dark'] .reader-icon-button,
+html[data-theme='dark'] .reader-fit,
+html[data-theme='dark'] .reader-annotation-toggle,
+html[data-theme='dark'] .reset-button { background: #24404e; border-color: #416172; color: #e0eef5; }
+html[data-theme='dark'] .theme-button:hover { background: #2d5060; }
+html[data-theme='dark'] .pdf-toolbar,
+html[data-theme='dark'] .pdf-reader-footer,
+html[data-theme='dark'] .slide-index { background: #203844; color: #c4d4dc; }
+html[data-theme='dark'] .pdf-stage,
+html[data-theme='dark'] .pdf-continuous-page { background: #fff; color: #25323a; }
+html[data-theme='dark'] .pdf-continuous-page { border-bottom-color: #274250; }
+html[data-theme='dark'] .lecture-demo-content,
+html[data-theme='dark'] .lecture-linked-demo .controls,
+html[data-theme='dark'] .controls,
+html[data-theme='dark'] .controls-head,
+html[data-theme='dark'] .control { background: #1e3542; color: #e5eef3; border-color: #395463; }
+html[data-theme='dark'] .control label,
+html[data-theme='dark'] .control label span { color: #d6e3ea; }
+html[data-theme='dark'] .plot-card { background: #f8fbfd; color: #1c2930; }
+html[data-theme='dark'] .plot-card.electrostatic-scene { background: #e5f0fb; }
+@media (max-width: 850px) {
+  .pdf-stage.pdf-continuous { height: 68vh; min-height: 420px; }
+}

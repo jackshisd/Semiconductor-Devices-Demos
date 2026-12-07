@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { Menu, X, ArrowUpRight, Search, BookOpen } from 'lucide-react';
+import { Menu, X, ArrowUpRight, Search, BookOpen, Moon, Sun } from 'lucide-react';
 import { experiments } from '../lib/experiments';
 import { siteName } from '../lib/site';
 import lectures from '../lib/lectures.json';
@@ -18,6 +18,7 @@ export default function Lab({ slug, lectureId }: { slug: string; lectureId?: str
   const [open, setOpen] = useState(true);
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('All');
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const menu = useRef<HTMLButtonElement>(null);
   const currentIndex = experiments.findIndex((page) => page.slug === slug);
   const current = experiments[currentIndex];
@@ -37,6 +38,15 @@ export default function Lab({ slug, lectureId }: { slug: string; lectureId?: str
     if (window.matchMedia('(max-width: 850px)').matches) setOpen(false);
   };
   useEffect(closeOnMobile, [slug, lectureId]);
+  useEffect(() => {
+    setTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+  }, []);
+  const toggleTheme = () => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('ece121b-theme', next); } catch { /* Storage can be unavailable. */ }
+  };
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && open) {
@@ -159,6 +169,16 @@ export default function Lab({ slug, lectureId }: { slug: string; lectureId?: str
               current?.title ??
               `${lectures.length} lectures · ${experiments.length} demos`}
           </span>
+          <button
+            type="button"
+            className="theme-button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-pressed={theme === 'dark'}
+          >
+            {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+            {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+          </button>
         </header>
         <main
           id="main-content"

@@ -316,6 +316,7 @@ export default function LectureReader({ lecture }: { lecture: Lecture }) {
   const index = lectures.findIndex((item) => item.id === lecture.id);
   const studyLayout = useRef<HTMLDivElement>(null);
   const reader = useRef<HTMLElement>(null);
+  const continuousScroll = useRef<HTMLDivElement>(null);
   const assignedDemo = demoForSlide(lecture.id, slide);
   const hasPhotocarrierAnimation = lecture.id === 'lecture-10' && slide === 10;
   const explanation = explanationForSlide(lecture.id, slide);
@@ -339,6 +340,9 @@ export default function LectureReader({ lecture }: { lecture: Lecture }) {
     const next = Math.max(1, Math.min(pageCount, Math.trunc(value)));
     setSlide(next);
     setDraft(String(next));
+    const target = continuousScroll.current?.querySelector<HTMLElement>(`[data-slide="${next}"]`);
+    if (target && continuousScroll.current)
+      continuousScroll.current.scrollTo({ top: target.offsetTop, behavior: 'smooth' });
     const url = new URL(window.location.href);
     url.hash = `slide=${next}`;
     window.history.replaceState(null, '', url);
@@ -354,6 +358,31 @@ export default function LectureReader({ lecture }: { lecture: Lecture }) {
     window.addEventListener('hashchange', fromHash);
     return () => window.removeEventListener('hashchange', fromHash);
   }, [lecture.pages]);
+  useEffect(() => {
+    if (!document || !continuousScroll.current) return;
+    const target = continuousScroll.current.querySelector<HTMLElement>(`[data-slide="${slide}"]`);
+    if (target) continuousScroll.current.scrollTop = target.offsetTop;
+    // Position the reader after a lecture or deep link loads; later scrolling is user controlled.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [document, lecture.id]);
+  const trackVisibleSlide = () => {
+    const viewport = continuousScroll.current;
+    if (!viewport) return;
+    const marker = viewport.scrollTop + viewport.clientHeight * 0.35;
+    const pages = viewport.querySelectorAll<HTMLElement>('[data-slide]');
+    let visible = 1;
+    for (const page of pages) {
+      if (page.offsetTop <= marker) visible = Number(page.dataset.slide);
+      else break;
+    }
+    if (visible !== slide) {
+      setSlide(visible);
+      setDraft(String(visible));
+      const url = new URL(window.location.href);
+      url.hash = `slide=${visible}`;
+      window.history.replaceState(null, '', url);
+    }
+  };
   useEffect(() => {
     let disposed = false;
     let destroy: (() => Promise<void>) | undefined;
@@ -535,10 +564,11 @@ export default function LectureReader({ lecture }: { lecture: Lecture }) {
             </div>
           )}
           <div
-            className="pdf-stage"
-            style={{ aspectRatio: slideAspectRatio }}
+            ref={continuousScroll}
+            className="pdf-stage pdf-continuous"
             tabIndex={0}
-            aria-label="Slide viewing area. Use left and right arrow keys to change slides."
+            aria-label="Scrollable lecture slides. Use left and right arrow keys to jump between slides."
+            onScroll={trackVisibleSlide}
             onKeyDown={(event) => {
               if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
                 event.preventDefault();
@@ -561,14 +591,23 @@ export default function LectureReader({ lecture }: { lecture: Lecture }) {
                 </a>
               </div>
             ) : document ? (
-              <PdfSlide
-                document={document}
-                slide={slide}
-                zoom={zoom}
-                onAspectRatio={setSlideAspectRatio}
-                explanation={explanation}
-                showAnnotations={showExplanations}
-              />
+              Array.from({ length: pageCount }, (_, offset) => {
+                const page = offset + 1;
+                return (
+                  <div key={page} className="pdf-continuous-page" data-slide={page} style={{ aspectRatio: slideAspectRatio }}>
+                    {Math.abs(page - slide) <= 2 && (
+                      <PdfSlide
+                        document={document}
+                        slide={page}
+                        zoom={zoom}
+                        onAspectRatio={setSlideAspectRatio}
+                        explanation={explanationForSlide(lecture.id, page)}
+                        showAnnotations={showExplanations}
+                      />
+                    )}
+                  </div>
+                );
+              })
             ) : (
               <div className="pdf-loading" role="status">
                 Loading lecture slides…
@@ -579,7 +618,7 @@ export default function LectureReader({ lecture }: { lecture: Lecture }) {
             <span aria-live="polite">
               Slide {slide} of {pageCount}
             </span>
-            <span>Focus the slide and use ← / → to turn pages.</span>
+            <span>Scroll through the lecture, or use ← / → to jump between slides.</span>
           </div>
         </section>
         <section
