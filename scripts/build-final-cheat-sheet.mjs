@@ -112,16 +112,17 @@ const pages = [
         'Bulk charge and pinch-off',
         'L15 p4–10, 13–15 · use m = 1 for the simpler square-law model',
       ),
+      `<div class="formula compact" data-category="mosfet"><div class="math">${math(String.raw`C_{\mathrm{dep},T}'=\frac{\varepsilon_{Si}}{W_T}`)}</div><div class="purpose">Depletion capacitance per area at threshold (F/cm²). Use ${ref('23e')} for the maximum depletion width and ${ref('24c')} for the general formula.</div></div>`,
       eq(
         'm',
         String.raw`m=1+\frac{C_{dep,T}'}{C_{oxe}'}=1+\frac{\varepsilon_{Si}T_{oxe}}{\varepsilon_{ox}W_T}\approx1+\frac{3T_{oxe}}{W_T}`,
-        'Cdep,T′ = εSi/WT. Extra depletion charge toward the drain reduces inversion charge and causes earlier pinch-off.',
+        'Bulk charge factor. Extra depletion charge causes earlier pinch-off.',
         true,
       ),
       eq(
         'local',
         String.raw`Q_{inv,n}'(y)\approx-C_{oxe}'[V_{GS}-V_{TN}-mV(y)]`,
-        'Channel potential V(y) is relative to source. The gradual-channel bulk-charge approximation treats m as constant; m = 1 neglects longitudinal depletion variation.',
+        'V(y) is measured from the source. The bulk charge model treats m as constant.',
         true,
       ),
       eq(
@@ -500,10 +501,13 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
   const markup = `<section class="page eight final-supp"><header><h1>ECE 121B &nbsp; Final exam formula reference</h1><div class="meta"><strong>${pageNo} / 12 &nbsp; ${page.title}</strong></div><div class="route">${legend}</div></header><div class="columns"><div class="column">${page.left}</div><div class="column">${page.right}</div></div><footer><span>Final supplement · first eight pages preserve the Midterm 2 core · equations continue in reading order</span><span>${pageNo}/12</span></footer></section>`;
   const html = resolve(temp, `ece121b-final-page-${pageNo}.html`),
     pdf = resolve(temp, `ece121b-final-page-${pageNo}.pdf`);
+  const pageCss = pageNo === 9
+    ? '<style>.page.final-supp .column:nth-child(2) .formula{margin-bottom:5px}</style>'
+    : '';
   const unstyled =
     pageNo <= 8
       ? readFileSync(resolve(temp, `ece121b-eight-page-${pageNo}.html`), 'utf8')
-      : `${head}${css}</head><body>${markup}</body></html>`;
+      : `${head}${css}${pageCss}</head><body>${markup}</body></html>`;
   writeFileSync(html, styleFinalHtml(unstyled, pageNo));
   const result = spawnSync(
     chrome,
