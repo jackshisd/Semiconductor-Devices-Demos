@@ -202,8 +202,8 @@ const pages = [
       ),
       eq(
         'swing',
-        String.raw`S=\frac{dV_{GS}}{d\log_{10}|I_D|}=m\frac{kT}{q}\ln10`,
-        'S is volts per decade; multiply by 1000 for mV/dec. One decade means a tenfold current change.',
+        String.raw`\begin{aligned}S&=\frac{dV_{GS}}{d\log_{10}|I_D|}=m\frac{kT}{q}\ln 10\\&=\frac{kT}{q}\ln 10\left(1+\frac{C_{\mathrm{dep},T}'}{C_{\mathrm{oxe}}'}\right)\\&=\frac{kT}{q}\ln 10\left(1+\frac{\varepsilon_{Si}T_{\mathrm{oxe}}}{\varepsilon_{ox}W_T}\right)\end{aligned}`,
+        `Use ${ref('24c')} at threshold and effective oxide capacitance (243), as in the bulk charge factor (251). Multiply S in V/dec by 1000 for mV/dec.`,
       ),
       eq(
         'swing300',
