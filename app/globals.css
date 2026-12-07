@@ -1738,6 +1738,10 @@ main:focus {
 .lecture-main .page-heading {
   margin-bottom: 15px;
 }
+main.lecture-main {
+  max-width: none;
+  padding: 16px clamp(16px, 2vw, 36px) 24px;
+}
 .lecture-switcher {
   display: flex;
   flex-wrap: wrap;
@@ -1772,10 +1776,13 @@ main:focus {
 .lecture-study-layout {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px;
-  align-items: start;
+  gap: 16px;
+  align-items: stretch;
+  height: max(420px, calc(100dvh - 290px));
 }
 .pdf-reader {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   overflow: hidden;
   border: 1px solid #cad8da;
@@ -2009,7 +2016,7 @@ main:focus {
   flex-direction: column;
   container-type: inline-size;
   min-width: 0;
-  height: var(--lecture-panel-height, 480px);
+  height: var(--lecture-panel-height, 100%);
   overflow: hidden;
   border: 1px solid #cad8da;
   border-radius: 12px;
@@ -3220,6 +3227,10 @@ main:focus {
 .midterm-prep-actions .primary-link {
   margin: 0;
 }
+.notice a.primary-link {
+  color: #fff;
+  text-decoration: none;
+}
 .cheat-sheet-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -3894,8 +3905,9 @@ main:focus {
 /* Continuous lecture reader: the visible page controls the linked demo. */
 .pdf-stage.pdf-continuous {
   position: relative;
-  height: calc(76vh - 100px);
-  min-height: 500px;
+  flex: 1;
+  min-height: 0;
+  height: auto;
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -3973,5 +3985,6 @@ html[data-theme='dark'] .control label span { color: #d6e3ea; }
 html[data-theme='dark'] .plot-card { background: #f8fbfd; color: #1c2930; }
 html[data-theme='dark'] .plot-card.electrostatic-scene { background: #e5f0fb; }
 @media (max-width: 850px) {
-  .pdf-stage.pdf-continuous { height: 68vh; min-height: 420px; }
+  .lecture-study-layout { height: auto; }
+  .pdf-stage.pdf-continuous { flex: none; height: 68vh; min-height: 420px; }
 }
