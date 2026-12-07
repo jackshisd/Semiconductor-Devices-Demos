@@ -54,12 +54,12 @@ const pages = [
         'L14 p10–12; L15 p4–7 · effective mobility, low drain bias',
       ),
       note(
-        `Pages 1–8 retain the Midterm 2 equations with input/constant emphasis. Pages 9–12 add Lectures 15–16. Threshold/work-function references: ${ref('22j')}, ${ref('22k')}, ${ref('23a')}–${ref('23h')}. φF is a positive magnitude.`,
+        `Voltage notation: G = gate, D = drain, S = source, B = body. ${math(String.raw`V_{AB}=V_A-V_B`)} for any two terminals.<br>${math(String.raw`V_{GS}`)} is gate to source, ${math(String.raw`V_{DS}`)} is drain to source, and ${math(String.raw`V_{GD}=V_{GS}-V_{DS}`)} is gate to drain. ${math(String.raw`V_{TN}`)} and ${math(String.raw`V_{TP}`)} are NMOS and PMOS threshold voltages.`,
       ),
       eq(
         'cox',
         String.raw`C_{oxe}'=\frac{\varepsilon_{ox}}{T_{oxe}},\qquad \beta_{n,p}=\mu_{eff,n,p}C_{oxe}'\frac WL`,
-        'Effective oxide capacitance in F/cm²; β in A/V² if mobility is cm²/(V·s). W is channel width, L is channel length.',
+        'Toxe is effective oxide thickness, Coxe′ is oxide capacitance per area, and μeff is channel mobility. W is width and L is length. β is in A/V².',
       ),
       eq(
         'ron',
@@ -117,27 +117,25 @@ const pages = [
       eq(
         'm',
         String.raw`m=1+\frac{C_{dep,T}'}{C_{oxe}'}=1+\frac{\varepsilon_{Si}T_{oxe}}{\varepsilon_{ox}W_T}\approx1+\frac{3T_{oxe}}{W_T}`,
-        'Bulk charge factor. Extra depletion charge causes earlier pinch-off.',
+        'm is the bulk charge factor. It accounts for extra depletion charge toward the drain.',
         true,
       ),
       eq(
         'local',
         String.raw`Q_{inv,n}'(y)\approx-C_{oxe}'[V_{GS}-V_{TN}-mV(y)]`,
-        'V(y) is measured from the source. The bulk charge model treats m as constant.',
+        'y is channel position. Before pinch-off, V(y) rises from 0 at the source to VDS at the drain. Qinv,n′ is electron charge per area.',
         true,
       ),
       eq(
         'triode',
         String.raw`\begin{aligned}n:\ I_D&=\mu_nC_{oxe}'\frac WL[(V_{GS}-V_{TN})V_{DS}-\tfrac m2V_{DS}^2]\\p:\ |I_D|&=\mu_pC_{oxe}'\frac WL[(V_{SG}-|V_{TP}|)V_{SD}-\tfrac m2V_{SD}^2]\end{aligned}`,
-        'Triode: positive drain-bias magnitude below its saturation-onset value. These extend core equation ' +
-          ref('25a') +
-          ' by including m.',
+        `Triode current below the knee. See ${ref('25a')} for m = 1.`,
         true,
       ),
       eq(
         'satVoltage',
         String.raw`V_{DS,sat}=\frac{V_{GS}-V_{TN}}m,\qquad V_{SD,sat}=\frac{V_{SG}-|V_{TP}|}m`,
-        'Drain-end inversion charge reaches zero. Both devices must be above threshold in the appropriate polarity.',
+        'VDS,sat and VSD,sat are the drain-bias magnitudes at pinch-off. Use positive gate overdrive.',
         true,
       ),
       eq(
@@ -149,9 +147,7 @@ const pages = [
       eq(
         'clm',
         String.raw`I_D\simeq I_{D,sat,0}[1+\lambda(V_{DS}-V_{DS,sat})]`,
-        'Lecture 15 modulation convention, NMOS in saturation. PMOS magnitudes use VSD and VSD,sat. Core ' +
-          ref('25c') +
-          ' uses a different fitted intercept convention; follow the problem’s definition.',
+        `λ (V⁻¹) controls the slope after pinch-off. ID,sat,0 is current at the knee. For PMOS use VSD and VSD,sat. Alternate convention ${ref('25c')}.`,
         true,
       ),
       topic('Body effect', 'L15 p10–11 · reverse source/body bias increases |threshold|'),
@@ -203,7 +199,7 @@ const pages = [
       eq(
         'swing',
         String.raw`\begin{aligned}S&=\frac{dV_{GS}}{d\log_{10}|I_D|}=m\frac{kT}{q}\ln 10\\&=\frac{kT}{q}\ln 10\left(1+\frac{C_{\mathrm{dep},T}'}{C_{\mathrm{oxe}}'}\right)\\&=\frac{kT}{q}\ln 10\left(1+\frac{\varepsilon_{Si}T_{\mathrm{oxe}}}{\varepsilon_{ox}W_T}\right)\end{aligned}`,
-        `Use ${ref('24c')} at threshold and effective oxide capacitance (243), as in the bulk charge factor (251). Multiply S in V/dec by 1000 for mV/dec.`,
+        `S is gate voltage per tenfold current change. Use threshold depletion capacitance ${ref('24c')} and effective oxide capacitance (243). Multiply V/dec by 1000 for mV/dec.`,
       ),
       eq(
         'swing300',
@@ -390,13 +386,13 @@ const pages = [
       eq(
         'lateralField',
         String.raw`\mathcal E_{lat}\sim\frac{V_{DS}}L,\qquad v\approx\mu_{eff}\mathcal E_{lat}\quad(\text{low field})`,
-        'A shorter channel reaches high lateral field at a smaller drain voltage. Vertical field sets mobility; lateral field drives source-to-drain transport.',
+        'ℰlat is the field along the channel, v is drift speed, and μeff is effective mobility. A shorter L gives a stronger lateral field at the same VDS.',
         true,
       ),
       eq(
         'esat',
         String.raw`\mathcal E_{sat}=\frac{2v_{sat}}{\mu_{eff}}`,
-        'Lecture model: vsat,n = 8×10⁶ cm/s; vsat,p ≈ 6×10⁶ cm/s. Use L in cm when multiplying Esat in V/cm.',
+        'ℰsat is the field scale for velocity saturation. Drift-speed limits: vsat,n = 8×10⁶ cm/s and vsat,p ≈ 6×10⁶ cm/s. Use L in cm with ℰsat in V/cm.',
       ),
       eq(
         'velocityLaw',
