@@ -112,7 +112,8 @@ const pages = [
         'Bulk charge and pinch-off',
         'L15 p4–10, 13–15 · use m = 1 for the simpler square-law model',
       ),
-      `<div class="formula compact" data-category="mosfet"><div class="math">${math(String.raw`C_{\mathrm{dep},T}'=\frac{\varepsilon_{Si}}{W_T}`)}</div><div class="purpose">Depletion capacitance per area at threshold (F/cm²). Use ${ref('23e')} for the maximum depletion width and ${ref('24c')} for the general formula.</div></div>`,
+      `<div class="formula compact" data-category="mosfet"><div class="math">${math(String.raw`W_T=\sqrt{\frac{4\varepsilon_{Si}\phi_F}{qN_A}}`)}</div><div class="purpose">${ref('23e')} Maximum depletion width for a p-type body.</div></div>`,
+      `<div class="formula compact" data-category="mosfet"><div class="math">${math(String.raw`C_{\mathrm{dep},T}'=\frac{\varepsilon_{Si}}{W_T}`)}</div><div class="purpose">${ref('24c')} Depletion capacitance per area at threshold (F/cm²).</div></div>`,
       eq(
         'm',
         String.raw`m=1+\frac{C_{dep,T}'}{C_{oxe}'}=1+\frac{\varepsilon_{Si}T_{oxe}}{\varepsilon_{ox}W_T}\approx1+\frac{3T_{oxe}}{W_T}`,
@@ -171,12 +172,12 @@ const pages = [
         'Illustration at 300 K · values depend on the supplied mobility curve',
       ),
       note(
-        `Notation: primes denote capacitance per area (F/cm²) and charge per area (C/cm²). Setup: εox = 3.9ε0, Coxe′ from (243), φF from ${ref('23a')}, p-Si work function from ${ref('22m')}, VFB from ${ref('21d')}, depletion charge from ${ref('23f')}, and threshold from ${ref('23g')}. Work functions in eV give VFB numerically in volts.`,
+        `Primes denote quantities per area. Use εox = 3.9ε0, Coxe′ (243), φF ${ref('23a')}, p-Si work function ${ref('22m')}, VFB ${ref('21d')}, depletion charge ${ref('23f')}, and threshold ${ref('23g')}. Work functions in eV give VFB numerically in volts.`,
       ),
       eq(
         'hw6Q1Setup',
         String.raw`\begin{aligned}\Phi_M&=4.1\,\mathrm{eV},\quad\phi_F\approx0.479\,\mathrm V\\C_{oxe}'&\approx1.727\!\times\!10^{-6}\,\mathrm{F/cm^2}\\V_{FB}&\approx-0.989\,\mathrm V,\quad V_{TN}\approx0.295\,\mathrm V\end{aligned}`,
-        'For Toxe = 2 nm, NA = 10¹⁸ cm⁻³, ni = 10¹⁰ cm⁻³, kT/q ≈ 0.026 V, ideal oxide and zero body bias. |Qdep,T′| ≈ 5.64×10⁻⁷ C/cm². Using ΦM ≈ χ = 4.05 eV instead shifts the threshold down by about 0.05 V.',
+        'For 2 nm, NA = 10¹⁸ cm⁻³, ni = 10¹⁰ cm⁻³, ideal oxide, zero body bias. |Qdep,T′| ≈ 5.64×10⁻⁷ C/cm². ΦM = 4.05 eV would lower VTN by 0.05 V.',
         true,
       ),
     ].join(''),
@@ -502,7 +503,7 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
   const html = resolve(temp, `ece121b-final-page-${pageNo}.html`),
     pdf = resolve(temp, `ece121b-final-page-${pageNo}.pdf`);
   const pageCss = pageNo === 9
-    ? '<style>.page.final-supp .column:nth-child(2) .formula{margin-bottom:5px}</style>'
+    ? '<style>.page.final-supp .column:nth-child(2) .formula{margin:4px 0 3px}</style>'
     : '';
   const unstyled =
     pageNo <= 8
