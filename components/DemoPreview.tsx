@@ -68,6 +68,7 @@ const kinds: Record<ExperimentSlug, Kind> = {
   'mos-surface-width': 'bending',
   'mos-deep-depletion': 'capacitance',
   'mos-oxide-charge': 'capacitance',
+  'mos-interface-traps': 'capacitance',
   'mos-gate-stack': 'bands',
   'mosfet-threshold-extraction': 'mosfet',
   'mosfet-pinch-off': 'mosfet',

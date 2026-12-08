@@ -271,6 +271,12 @@ const catalog = [
     group: 'MOS capacitors',
   },
   {
+    slug: 'mos-interface-traps',
+    title: 'MOS interface traps and C–V stretch-out',
+    subtitle: 'Watch a donor-like trap fill or empty as the bands bend',
+    group: 'MOS capacitors',
+  },
+  {
     slug: 'mos-gate-stack',
     title: 'Poly gate depletion and effective oxide thickness',
     subtitle: 'See gate depletion and inversion depth reduce effective capacitance',

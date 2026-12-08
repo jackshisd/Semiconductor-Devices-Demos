@@ -73,6 +73,55 @@ export function oxideChargeState({
   return { oxideCapacitance, effectiveIons, flatBandShift, flatBand, threshold, capacitance };
 }
 
+const donorTrapCapacitor = { acceptors: 1e16, oxideNm: 10, flatBand: 0 };
+const thermalVoltage = 0.025852; // 300 K
+const bulkConductionEnergy = thermalVoltage * Math.log(2.8e19 / donorTrapCapacitor.acceptors);
+
+export type DonorTrapParams = {
+  density: number; // cm⁻²
+  depth: number; // E_C - E_IT in eV
+};
+
+// Mirror the p-type capacitor to get an n-type body. At each DC surface
+// condition the donor charge shifts the required gate voltage, while the
+// frozen traps leave the high-frequency capacitance at that condition intact.
+export function donorTrapAtIdealGate(idealGate: number, { density, depth }: DonorTrapParams) {
+  const ideal = mosCvAt(-idealGate, donorTrapCapacitor);
+  const surfacePotential = -ideal.surfacePotential;
+  const conductionEnergy = bulkConductionEnergy - surfacePotential;
+  const trapEnergy = conductionEnergy - depth;
+  const filledFraction = 1 / (1 + Math.exp(trapEnergy / thermalVoltage));
+  const trapCharge = q * density * (1 - filledFraction);
+  const shift = -trapCharge / ideal.oxideCapacitance;
+  return {
+    gate: idealGate + shift,
+    idealGate,
+    surfacePotential,
+    conductionEnergy,
+    bulkConductionEnergy,
+    fermiPotential: ideal.fermiPotential,
+    trapEnergy,
+    filledFraction,
+    trapCharge,
+    shift,
+    capacitance: ideal.highFrequency,
+  };
+}
+
+export function donorTrapAtGate(gate: number, params: DonorTrapParams) {
+  // The shift is between -qN_IT/C_ox and zero, so this interval brackets the
+  // unshifted gate bias for the selected surface condition.
+  const oxideCapacitance = epsOx / (donorTrapCapacitor.oxideNm * 1e-7);
+  let lo = gate;
+  let hi = gate + (q * params.density) / oxideCapacitance;
+  for (let i = 0; i < 48; i++) {
+    const mid = (lo + hi) / 2;
+    if (donorTrapAtIdealGate(mid, params).gate < gate) lo = mid;
+    else hi = mid;
+  }
+  return donorTrapAtIdealGate((lo + hi) / 2, params);
+}
+
 export function gateStackState({
   oxideNm,
   polyDoping,
