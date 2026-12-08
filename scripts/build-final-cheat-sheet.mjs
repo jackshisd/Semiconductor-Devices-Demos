@@ -668,6 +668,17 @@ const topicalAdditions = [
         'junctions',
       ),
   ],
+  [
+    7,
+    ref('22q'),
+    eq(
+      'mosDepletionClosedForm',
+      String.raw`\begin{aligned}\psi_s&=\frac{qN_A\varepsilon_{Si}}{2(C_{ox}')^2}\left[\sqrt{1+\frac{2(C_{ox}')^2(V_G-V_{FB})}{qN_A\varepsilon_{Si}}}-1\right]^2\\ W&=\frac{\varepsilon_{Si}}{C_{ox}'}\left[\sqrt{1+\frac{2(C_{ox}')^2(V_G-V_{FB})}{qN_A\varepsilon_{Si}}}-1\right]\end{aligned}`,
+      `L12 p20. P-type depletion: VFB < VG < Vth. Plateaus: ${ref('23b')}, ${ref('23e')}.`,
+      true,
+      'mos',
+    ),
+  ],
 ];
 
 const sourceHtml = readFileSync(template, 'utf8');
@@ -714,6 +725,9 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
     );
     if (!anchor.test(unstyled)) throw Error(`Missing insertion point ${after} on page ${pageNo}`);
     unstyled = unstyled.replace(anchor, (label) => label + addition);
+  }
+  if (pageNo === 7) {
+    unstyled = unstyled.replace('</head>', '<style>.column:nth-child(2){zoom:.90}</style></head>');
   }
   if (pageNo === 12) unstyled = unstyled.replace('</head>', `${trendCss}</head>`);
   for (const match of unstyled.matchAll(/class="eq-number">\((\d+)\)/g)) labels.push(+match[1]);
