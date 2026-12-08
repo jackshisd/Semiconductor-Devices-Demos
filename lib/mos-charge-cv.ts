@@ -49,6 +49,34 @@ export function mosSeriesCapacitances(oxideCapacitance: number, depletionWidth: 
   return { depletionCapacitance, seriesCapacitance };
 }
 
+export function mosCapacitanceComponents(
+  state: ReturnType<typeof mosCvAt>,
+  frequencyHz: number,
+  includePoly: boolean,
+  includeTraps: boolean,
+) {
+  const oxide = state.oxideCapacitance;
+  const siliconFromSeries = (series: number) => (oxide * series) / (oxide - series);
+  const majority = siliconFromSeries(state.highFrequency);
+  const selected = siliconFromSeries(
+    measuredMosCapacitance(state.lowFrequency, state.highFrequency, frequencyHz),
+  );
+  // Small-signal comparison at the ideal DC bias, with an illustrative trap response.
+  const traps = includeTraps ? (q * 1e11) / (1 + (frequencyHz / 1e4) ** 2) : 0;
+  const polyWidth = includePoly ? Math.max(0, -state.total) / (q * 8e19) : 0;
+  const poly = polyWidth > 0 ? epsSi / polyWidth : Infinity;
+  const silicon = selected + traps;
+  return {
+    oxide,
+    poly,
+    majority,
+    inversion: Math.max(0, selected - majority),
+    traps,
+    silicon,
+    total: 1 / (1 / poly + 1 / oxide + 1 / silicon),
+  };
+}
+
 function chargeAtPotential(surfacePotential: number, acceptors: number) {
   const u = surfacePotential / thermalVoltage;
   const ratio = (intrinsicDensity / acceptors) ** 2;

@@ -10,6 +10,7 @@ import {
   measuredMosCapacitance,
   minorityResponse,
   minorityResponseFrequency,
+  mosCapacitanceComponents,
   mosCvAt,
 } from '../lib/mos-charge-cv';
 
@@ -20,6 +21,8 @@ export default function MosChargeCv() {
   const { v, set, reset } = useParams({ VG: 0.45, NA: 1e16, tox: 10, VFB: 0, frequency: 10 });
   const [running, setRunning] = useState(true);
   const [sweeping, setSweeping] = useState(false);
+  const [includePoly, setIncludePoly] = useState(false);
+  const [includeTraps, setIncludeTraps] = useState(false);
   const sweepStart = useRef<number | null>(null);
   const setRef = useRef(set);
   setRef.current = set;
@@ -63,6 +66,10 @@ export default function MosChargeCv() {
   const chargeScale = Math.max(0.1, ...sweep.map((s) => Math.abs(s.total * 1e6))) * 1.12;
   const response = minorityResponse(v.frequency);
   const capacitance = measuredMosCapacitance(state.lowFrequency, state.highFrequency, v.frequency);
+  const network = mosCapacitanceComponents(state, v.frequency, includePoly, includeTraps);
+  const inAccumulation = state.surfacePotential < -0.001;
+  const atFlatBand = Math.abs(state.surfacePotential) <= 0.001;
+  const cap = (value: number) => `${fmt(value * 1e6, 3)} µF/cm²`;
   const region =
     v.VG < v.VFB - 0.02
       ? 'Accumulation: holes gather at the silicon surface.'
@@ -86,6 +93,8 @@ export default function MosChargeCv() {
             reset();
             setSweeping(false);
             setRunning(true);
+            setIncludePoly(false);
+            setIncludeTraps(false);
           }}
           items={[
             {
@@ -154,6 +163,10 @@ export default function MosChargeCv() {
             {
               label: 'Oxide and depleted silicon in series',
               formula: String.raw`C_{dep}'\simeq\frac{\varepsilon_{Si}}{W},\qquad \frac1{C_{series}'}\simeq\frac1{C_{ox}'}+\frac1{C_{dep}'}`,
+            },
+            {
+              label: 'Capacitance components with poly depletion and traps',
+              formula: String.raw`\frac{1}{C'}=\frac{1}{C_{poly}'}+\frac{1}{C_{ox}'}+\frac{1}{C_{acc}'+C_{dep}'+C_{inv}'+C_{it}'}`,
             },
             {
               label: 'Small-signal response',
@@ -233,6 +246,56 @@ export default function MosChargeCv() {
         threshold={state.threshold}
         minorityResponse={response}
       />
+      <section className="mos-series" aria-labelledby="mos-capacitance-network">
+        <h3 id="mos-capacitance-network">Capacitance components</h3>
+        <div className="chips" role="group" aria-label="Nonideal capacitances">
+          <button
+            type="button"
+            aria-pressed={includePoly}
+            onClick={() => setIncludePoly(!includePoly)}
+          >
+            Poly-Si gate
+          </button>
+          <button
+            type="button"
+            aria-pressed={includeTraps}
+            onClick={() => setIncludeTraps(!includeTraps)}
+          >
+            Interface traps
+          </button>
+        </div>
+        <p>
+          Cₐcc, Cdep, Cᵢₙᵥ and Cᵢₜ are parallel responses on the silicon side. Their sum is in
+          series with Cₒₓ and, when the gate depletes, Cpoly. Sweep the gate or change the probe
+          frequency to see which charges contribute.
+        </p>
+        <Metrics>
+          <Metric label="Oxide · Cox" value={cap(network.oxide)} />
+          <Metric
+            label="Poly gate · Cpoly"
+            value={Number.isFinite(network.poly) ? cap(network.poly) : 'No series drop'}
+          />
+          <Metric
+            label={
+              atFlatBand
+                ? 'Flat-band screening'
+                : inAccumulation
+                  ? 'Accumulation · Cacc'
+                  : 'Depletion · Cdep'
+            }
+            value={cap(network.majority)}
+          />
+          <Metric label="Inversion · Cinv" value={cap(network.inversion)} />
+          <Metric label="Traps · Cit" value={cap(network.traps)} />
+          <Metric label="Silicon side · parallel sum" value={cap(network.silicon)} />
+          <Metric label="Total · series combination" value={cap(network.total)} />
+        </Metrics>
+        <p>
+          This panel compares small-signal responses at the ideal DC bias. Poly depletion reduces
+          the total through a series term. Responsive traps add to the parallel sum and become
+          ineffective at high probe frequency. The plots use the ideal capacitor model.
+        </p>
+      </section>
       <Plot
         title="Silicon charge components versus gate voltage"
         xLabel="Gate voltage Vᴳ (V)"

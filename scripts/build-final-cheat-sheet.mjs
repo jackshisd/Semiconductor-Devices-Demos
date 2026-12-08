@@ -49,6 +49,7 @@ const mosCrossReferences = new Map([
     ref('24c'),
     `Depletion capacitance per area. Use W ${ref('22c')}, or WT ${ref('23e')} at threshold.`,
   ],
+  [ref('15j'), 'A depleted gate adds a series capacitance. For (a), use ℰox = Vox/tox.'],
 ]);
 const squareLawReferences = new Map([
   [
@@ -124,12 +125,17 @@ const trapSlideCss = `<style>
   .mos-cv-compact > .flow-unit > *{grid-column:1/-1}
   .mos-cv-compact > .flow-unit > .cv-pair-formula{grid-column:auto}
   .page.eight.mos .mos-cv-compact .formula{margin:1px 0 2px}
-  .mos-cv-compact figure{margin:3px auto 2px;width:90%}
+  .page.eight.mos .mos-cv-compact .topic{margin:2px 0 1px}
+  .page.eight.mos .mos-cv-compact .note{margin:1px 0 2px}
+  .mos-cv-compact figure{margin:3px auto 2px;width:88%}
   .mos-cv-compact figure img{display:block;width:100%;height:auto}
   .mos-cv-compact figcaption{font-size:7pt;line-height:1.15}
 </style>`;
 const fitMosTrapSlide = (html) => {
-  const pairedCodes = new Set([ref('15g'), '(314)', ref('15h'), ref('15i'), ref('15k'), ref('15l'), ref('25a'), ref('25b')]);
+  const pairedCodes = new Set([
+    ref('15g'), '(314)', ref('15h'), ref('15i'), ref('15j'),
+    `(${codes.get('polyGateVoltage')})`, ref('15k'), ref('15l'), ref('25a'), ref('25b'),
+  ]);
   return html.replace(
     /<div class="column">(?=<div class="flow-unit mos"><div data-category="mos" class="topic"><strong>MOS C–V: read the measured curve)/,
     '<div class="column mos-cv-compact">',
@@ -148,6 +154,9 @@ const fitMosTrapSlide = (html) => {
   ).replace(
     /<div class="note">Shallow, fully ionized implant[^<]*<\/div>/,
     '<div class="note">Shallow, fully ionized sheet implant in depletion. Choose the signed target shift first.</div>',
+  ).replace(
+    /<div class="note"><b>NMOS:<\/b> p substrate,[\s\S]*?<\/div>/,
+    '<div class="note"><b>NMOS:</b> p body, use VGS and VDS. <b>PMOS:</b> n body, use positive VSG and VSD with |VTP| and |ID|. Enhancement VTP &lt; 0.</div>',
   ).replace('</head>', `${trapSlideCss}</head>`);
 };
 const longChannelTrends = [
@@ -454,7 +463,7 @@ const pages = [
         'a = new field ÷ old field = k × (new voltage ÷ old voltage). Constant-field scaling uses a = 1.',
       ),
       note(
-        'Example with k = 2. If voltage also halves, use the first column: a = 1 and body doping doubles (278). If voltage stays fixed, use the second: the same voltage across half the distance doubles the field, so a = 2 and body doping quadruples (278).',
+        'Example, k = 2. If voltage halves, a = 1 and doping doubles. If voltage stays fixed, the field doubles, a = 2, and doping quadruples (278).',
       ),
       scaling([
         ['scaleN', 'Body doping N', String.raw`k`, String.raw`ak`],
@@ -475,6 +484,10 @@ const pages = [
         String.raw`W_{dep}\propto\sqrt{\frac{V}{N}}\quad\Rightarrow\quad\frac{W_{dep,new}}{W_{dep,old}}=\sqrt{\frac{a/k}{ak}}=\frac1k`,
         'Depletion widths must shrink with channel length to preserve electrostatic control. This motivates Nnew/Nold = ak.',
         true,
+      ),
+      topic('Practice final: equation finder', 'Winter 2024 example'),
+      note(
+        'Q1: scaling (276)–(295), diode (117)–(119), LED (186), swing (262), shifts (236), (305).<br>Q2: (243), (253)–(255). Q3: (298)–(303).<br>Q4: (213), (219), (251), (253)–(255).<br>Q5: (309), p. 5. Q6: (310)–(311), p. 8. Q7: (312), p. 9.',
       ),
     ].join(''),
     right: [
@@ -507,7 +520,7 @@ const pages = [
         ['scalePowerDensity', 'Power per chip area', String.raw`1`, String.raw`a^3`],
       ]),
       note(
-        'Constant-field scaling ideally makes circuits smaller, faster and lower-power per function without increasing power density. Generalized scaling raises electric fields and power density. These trends assume voltage and device parameters scale as specified; velocity saturation can invalidate the square-law current scaling.',
+        'Constant-field scaling improves speed at fixed power density. Generalized scaling raises field and power density. Velocity saturation can invalidate square-law scaling.',
       ),
       topic('Why actual voltage scaling is limited', 'L15 p18–19; L16 p7–8'),
       eq(
@@ -516,12 +529,9 @@ const pages = [
         'Lowering NMOS threshold by S increases off-current tenfold. PMOS uses the change in threshold magnitude. S must use the same voltage units.',
       ),
       note(
-        'Keeping leakage small prevents threshold from shrinking arbitrarily. Supply voltage therefore may not shrink with length, causing larger fields, reliability stress and power density. This is why the ideal constant-field table is a reference model rather than an unlimited technology prediction.',
+        'Leakage limits threshold and supply-voltage scaling. Shrinking geometry faster than supply voltage raises field, stress and power density.',
       ),
-      topic('Practice final: equation finder', 'Winter 2024 example'),
-      note(
-        'Q1: scaling (276)–(295), diode (117)–(119), LED (186), swing (262), threshold shifts (236), (305).<br>Q2: knee and plateau (243), (253)–(255). Q3: (298)–(303).<br>Q4: PMOS φF (213), WT (219), m (251), and (253)–(255).<br>Q5: (309), p. 5. Q6: (310)–(311), p. 8. Q7: (312), p. 9.',
-      ),
+      `<figure class="effective-oxide-slide">${mosPlot('lecture13-effective-oxide-capacitance.png', 'Effective oxide capacitance slide with measured and modeled MOS C–V curves, including polysilicon depletion and finite carrier-layer thickness')}<figcaption>Lecture 13 slide 29 · Poly-depletion equations (237)–(239), p. 8.</figcaption></figure>`,
     ].join(''),
   },
   {
@@ -762,6 +772,17 @@ const topicalAdditions = [
       'mos',
     ),
   ],
+  [
+    8,
+    ref('15j'),
+    eq(
+      'polyGateVoltage',
+      String.raw`\begin{aligned}V_{poly}&=qN_{poly}W_{poly}^2/(2\varepsilon_{Si})\\V_{th}&=V_{FB}+2\phi_F+V_{ox}+V_{poly}\end{aligned}`,
+      `L13 p25–26, (b)–(c). For n⁺ poly use ΦM ≈ χ in ${ref('21d')}. Find φF with ${ref('23a')}. Slide 29 on p. 11.`,
+      true,
+      'mos',
+    ),
+  ],
 ];
 
 const sourceHtml = readFileSync(template, 'utf8');
@@ -787,7 +808,7 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
     pageNo === 9
       ? '<style>.page.final-supp .column:nth-child(2) .formula{margin:4px 0 3px}</style>'
       : pageNo === 11
-        ? '<style>.page.final-supp .column:first-child .formula{margin-bottom:2px}</style>'
+        ? '<style>.page.final-supp .column:first-child .formula{margin-bottom:2px}.scaling-table th,.scaling-table td{padding-block:2px}.effective-oxide-slide{margin:3px 0 0}.effective-oxide-slide img{display:block;width:91%;margin:0 auto}.effective-oxide-slide figcaption{font-size:7pt}</style>'
         : '';
   let unstyled =
     pageNo <= 8
