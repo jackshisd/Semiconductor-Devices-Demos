@@ -31,16 +31,21 @@ const mosCrossReferences = new Map([
   [ref('23g'), `P-body threshold. VFB ${ref('21d')}, φF ${ref('23a')}, |Qdep,T′| ${ref('23f')}, Cox′ ${ref('21a')}.`],
   [ref('24c'), `Depletion capacitance per area. Use W ${ref('22c')}, or WT ${ref('23e')} at threshold.`],
 ]);
+const squareLawReferences = new Map([
+  [ref('25a'), 'Triode: use (253), p. 9, with m = 1. Gate overdrive must be positive and drain-bias magnitude must be below the knee.'],
+  [ref('25b'), 'Saturation: use (254)–(255), p. 9, with m = 1. Gate overdrive must be positive and drain-bias magnitude must reach the knee.'],
+]);
 let number = Math.max(...Object.values(coreMap).map(Number));
 if (number !== 242)
   throw Error('Final sheet must start with the preserved 242-equation Midterm 2 edition.');
 const math = (tex) => katex.renderToString(tex, { throwOnError: true, strict: 'ignore' });
 const codes = new Map();
-const eq = (key, tex, purpose, compact = false) => {
+const eq = (key, tex, purpose, compact = false, category = 'mosfet') => {
   if (codes.has(key)) throw Error('Duplicate final equation ' + key);
   const code = ++number;
   codes.set(key, code);
-  return `<div class="formula${compact ? ' compact' : ''}" data-category="mosfet"><div class="math">${math(tex)}</div><div class="purpose"><span class="eq-number">(${code})</span>${purpose}</div></div>`;
+  const display = tex ? `<div class="math">${math(tex)}</div>` : '';
+  return `<div class="formula${compact ? ' compact' : ''}" data-category="${category}">${display}<div class="purpose"><span class="eq-number">(${code})</span>${purpose}</div></div>`;
 };
 const topic = (title, source) =>
   `<div class="topic" data-category="mosfet"><strong>${title}</strong><span>${source}</span></div>`;
@@ -77,9 +82,8 @@ const pages = [
       ),
       eq(
         'lowDrainCurrent',
-        String.raw`\begin{aligned}n:\ I_{DS}&\approx\mu_nC_{oxe}'\frac WL(V_{GS}-V_{TN})V_{DS}\\p:\ |I_{DS}|&\approx\mu_pC_{oxe}'\frac WL(V_{SG}-|V_{TP}|)V_{SD}\end{aligned}`,
-        'Low drain bias: neglect the quadratic term of the full triode equation. Mobility here is μeff in the inversion channel.',
-        true,
+        null,
+        'Low-drain-bias current: use VDS/Ron for NMOS or VSD/Ron for PMOS magnitude, with Ron from (244). This drops the quadratic term in (253).',
       ),
       eq(
         'requiredGate',
@@ -89,8 +93,8 @@ const pages = [
       ),
       eq(
         'sheet',
-        String.raw`\begin{aligned}n:\ n_{sheet}&=\frac{|Q_{inv}'|}{q}=\frac{C_{oxe}'(V_{GS}-V_{TN})}{q}\\p:\ p_{sheet}&=\frac{|Q_{inv}'|}{q}=\frac{C_{oxe}'(V_{SG}-|V_{TP}|)}{q}\end{aligned}`,
-        `Per cm², not cm³. Also ${math(String.raw`N_{inv}=\frac{\varepsilon_{ox}(V_{GS}-V_{TN})}{qt_{oxe}}`)}. NMOS charge is negative; see ${ref('23h')}.`,
+        String.raw`\begin{aligned}n_{sheet}&=\frac{|Q_{inv,n}'(0)|}{q}=\frac{\varepsilon_{ox}(V_{GS}-V_{TN})}{qT_{oxe}}\\p_{sheet}&=\frac{|Q_{inv,p}'(0)|}{q}=\frac{C_{oxe}'(V_{SG}-|V_{TP}|)}{q}\end{aligned}`,
+        `Mobile carriers per cm² at the source. Get NMOS charge from (252) at y = 0. For signed MOS sheet charge see ${ref('23h')}.`,
         true,
       ),
       eq(
@@ -137,7 +141,7 @@ const pages = [
       eq(
         'triode',
         String.raw`\begin{aligned}n:\ I_D&=\mu_nC_{oxe}'\frac WL[(V_{GS}-V_{TN})V_{DS}-\tfrac m2V_{DS}^2]\\p:\ |I_D|&=\mu_pC_{oxe}'\frac WL[(V_{SG}-|V_{TP}|)V_{SD}-\tfrac m2V_{SD}^2]\end{aligned}`,
-        `Triode current below the knee. See ${ref('25a')} for m = 1.`,
+        'Triode below the knee. Set m = 1 for the simple model.',
         true,
       ),
       eq(
@@ -149,7 +153,7 @@ const pages = [
       eq(
         'satCurrent',
         String.raw`\begin{aligned}n:\ I_{D,sat}&=\frac{\mu_nC_{oxe}'W}{2mL}(V_{GS}-V_{TN})^2\\p:\ |I_{D,sat}|&=\frac{\mu_pC_{oxe}'W}{2mL}(V_{SG}-|V_{TP}|)^2\end{aligned}`,
-        'Long-channel saturation. The triode parabola stops at pinch-off; do not extend it into a falling-current branch.',
+        'Use the saturation plateau beyond pinch-off.',
         true,
       ),
       eq(
@@ -253,14 +257,14 @@ const pages = [
       ),
       eq(
         'gm',
-        String.raw`g_m=\left.\frac{\partial I_D}{\partial V_{GS}}\right|_{V_{DS},V_{SB}}\approx\frac{\mu_nC_{oxe}'W}{mL}(V_{GS}-V_{TN})`,
-        'Saturation derivative with μeff, m and threshold treated as constants. PMOS transconductance magnitude uses μp and VSG−|VTP|.',
+        String.raw`\begin{aligned}g_m&=\left.\frac{\partial I_D}{\partial V_{GS}}\right|_{V_{DS},V_{SB}}\\&\approx\frac{\mu_nC_{oxe}'W}{mL}V_{ov}=\frac{2I_D}{V_{ov}}\end{aligned}`,
+        'Long-channel square-law saturation with fixed mobility and m. Vov = VGS − VTN. For PMOS magnitude use μp, |ID| and VSG − |VTP|.',
         true,
       ),
       eq(
         'gmRatio',
-        String.raw`g_m\approx\frac{2I_D}{V_{GS}-V_{TN}}`,
-        'Long-channel square-law saturation, ignoring modulation. PMOS magnitude: 2|ID|/(VSG−|VTP|).',
+        null,
+        'Current-based transconductance: use the final form in (269) and neglect channel length modulation.',
       ),
       eq(
         'gds',
@@ -385,6 +389,10 @@ const pages = [
       note(
         'Keeping leakage small prevents threshold from shrinking arbitrarily. Supply voltage therefore may not shrink with length, causing larger fields, reliability stress and power density. This is why the ideal constant-field table is a reference model rather than an unlimited technology prediction.',
       ),
+      topic('Practice final: equation finder', 'Winter 2024 example'),
+      note(
+        'Q1: scaling (276)–(295), threshold (236), (305), diode (117)–(119), (165), LED (186)–(188), swing (262).<br>Q2: knee and plateau (243), (253)–(255).<br>Q3: velocity saturation (298)–(303).<br>Q4: PMOS φF (213), WT (219), m (251), and (253)–(255).<br>Q5–7: equations (309)–(312), p. 12.',
+      ),
     ].join(''),
   },
   {
@@ -434,6 +442,13 @@ const pages = [
         'Strong velocity-saturation limit: linear in overdrive and approximately independent of L, unlike long-channel square law.',
         true,
       ),
+      topic('Velocity overshoot', 'L16 p16 · beyond a local steady-state velocity model'),
+      note(
+        'When L approaches a mean free path, some carriers cross with few scattering events. Their average transit speed can exceed the bulk steady-state vsat: velocity overshoot or quasi-ballistic transport. The local drift and saturation-speed approximations become less accurate.',
+      ),
+      note(
+        'Keep the mechanisms separate: tapering reduces drain-end channel charge; pinch-off marks long-channel saturation; channel-length modulation shortens the conducting channel after pinch-off; velocity saturation limits speed; DIBL lowers the source barrier; punchthrough creates a deep leakage path.',
+      ),
     ].join(''),
     right: [
       topic(
@@ -480,12 +495,33 @@ const pages = [
       note(
         'Mitigation: shrink oxide thickness and junction depth with channel length; improve gate coupling; use suitable body doping. A retrograde profile is lightly doped near the surface for mobility and more heavily doped below it to limit deep depletion and punchthrough.',
       ),
-      topic('Velocity overshoot', 'L16 p16 · beyond a local steady-state velocity model'),
-      note(
-        'When L approaches a mean free path, some carriers cross with few scattering events. Their average transit speed can exceed the bulk steady-state vsat: velocity overshoot or quasi-ballistic transport. The local drift and saturation-speed approximations become less accurate.',
+      topic('Practice final: extra equations', 'Winter 2024 example · Questions 5–7'),
+      eq(
+        'examBreakdown',
+        String.raw`V_{R,\mathrm{BR}}=\frac{\varepsilon_{Si}\mathcal E_{\mathrm{crit}}^2}{2q}\left(\frac1{N_A}+\frac1{N_D}\right)-V_{bi}`,
+        'Q5: breakdown magnitude for an abrupt PN junction. Use (92) for Vbi and (96), (107) for W and C at the stated reverse bias.',
+        true,
+        'diodes',
       ),
-      note(
-        'Keep the mechanisms separate: tapering reduces drain-end channel charge; pinch-off marks long-channel saturation; channel-length modulation shortens the conducting channel after pinch-off; velocity saturation limits speed; DIBL lowers the source barrier; punchthrough creates a deep leakage path.',
+      eq(
+        'examTrapCharge',
+        String.raw`E_{IT}=E_{IT,FB}-q\psi_s,\quad Q_{it}'=qN_{it}[1-f(E_{IT})]`,
+        'Q6: ψs is surface minus bulk potential. Compare EIT with EF when using (7). Donor traps are neutral when filled and positive when empty.',
+        true,
+        'mos',
+      ),
+      eq(
+        'examTrapCv',
+        String.raw`V_G=V_{FB,0}+\psi_s-\frac{Q_s'+Q_{it}'}{C_{ox}'},\quad\Delta V_G\big|_{\psi_s}=-\frac{Q_{it}'}{C_{ox}'}`,
+        'High-frequency C–V: trap charge is fixed during the AC probe but can change with DC bias. Shift the ideal curve left where donor traps are positively charged.',
+        true,
+        'mos',
+      ),
+      eq(
+        'examDrainGateBattery',
+        String.raw`V_{GS}=V_G,\quad V_{DS}=V_G-V_B,\quad V_{B,\mathrm{knee}}=V_{TN}\ (m=1)`,
+        'Q7: source grounded and battery positive at gate. Check cutoff first, then use (240)–(241) to select triode or saturation.',
+        true,
       ),
     ].join(''),
   },
@@ -514,13 +550,19 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
     : '';
   const unstyled =
     pageNo <= 8
-      ? readFileSync(resolve(temp, `ece121b-eight-page-${pageNo}.html`), 'utf8').replace(
-          /(<span class="eq-number">(\(\d+\))<\/span>)([^<]*)/g,
-          (match, label, code) =>
-            mosCrossReferences.has(code) ? label + mosCrossReferences.get(code) : match,
-        )
+      ? readFileSync(resolve(temp, `ece121b-eight-page-${pageNo}.html`), 'utf8')
+          .replace(
+            /(<span class="eq-number">(\(\d+\))<\/span>)([^<]*)/g,
+            (match, label, code) =>
+              mosCrossReferences.has(code) ? label + mosCrossReferences.get(code) : match,
+          )
+          .replace(
+            /<div class="math">(?:(?!<\/div>)[\s\S])*<\/div>(<div class="purpose"><span class="eq-number">(\(\d+\))<\/span>)[^<]*/g,
+            (match, label, code) =>
+              squareLawReferences.has(code) ? label + squareLawReferences.get(code) : match,
+          )
       : `${head}${css}${pageCss}</head><body>${markup}</body></html>`;
-  writeFileSync(html, styleFinalHtml(unstyled, pageNo));
+  writeFileSync(html, styleFinalHtml(unstyled, pageNo, number));
   const result = spawnSync(
     chrome,
     [

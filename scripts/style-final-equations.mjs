@@ -64,7 +64,7 @@ const decode = (s) =>
       (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" })[k],
     );
 
-export function styleFinalHtml(html, pageNo) {
+export function styleFinalHtml(html, pageNo, lastEquation) {
   let count = 0;
   let cursor = 0,
     result = '';
@@ -110,8 +110,10 @@ export function styleFinalHtml(html, pageNo) {
       .replace(/(\d\d) \/ 08/g, '$1 / 12')
       .replace(/<footer>[\s\S]*?<\/footer>/, (footer) =>
         footer.replace(`${pageNo}/8`, `${pageNo}/12`),
-      )
-      .replace('continuously (1)–(242)', 'continuously (1)–(308)');
+      );
+    if (lastEquation) {
+      result = result.replace('continuously (1)–(242)', `continuously (1)–(${lastEquation})`);
+    }
   }
   result = result.replace(
     '</head>',
