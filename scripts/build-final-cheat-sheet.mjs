@@ -85,7 +85,8 @@ const mosPlotCss = `<style>
   .mos-slide-pair figure,.mos-lecture-plots figure{margin:0}
   .mos-slide-pair img,.mos-lecture-plots img{display:block;width:100%;height:auto}
   .mos-slide-pair figcaption,.mos-lecture-plots figcaption{font-size:7pt;line-height:1.15}
-  .mos-lecture-plots img{width:81%;margin:0 auto}
+  .mos-lecture-12-plots{display:grid;grid-template-columns:1.15fr 1fr;gap:6px;align-items:start}
+  .mos-lecture-plots .mos-extraction-slide{margin-top:8px}
 </style>`;
 const mosPlot = (filename, alt) =>
   `<img src="data:image/png;base64,${readFileSync(resolve(publicDir, filename)).toString('base64')}" alt="${alt}">`;
@@ -99,16 +100,21 @@ const addMosLecturePlots = (html) => {
       <figure>${nType}<figcaption>N-type Si.</figcaption></figure>
     </div>
     <div class="mos-lecture-plots">
-      <div class="topic" data-category="mos"><strong>Surface potential and depletion width</strong><span>Lecture 12 slide 20 · p-type Si</span></div>
-      <figure>
-        ${mosPlot('lecture12-surface-potential.png', 'Surface potential versus gate voltage, approaching 2φF at threshold')}
-        ${mosPlot('lecture12-depletion-width.png', 'Depletion width versus gate voltage, approaching WT at threshold')}
-        <figcaption>Direct formulas (${codes.get('mosSurfacePotentialFromGate')}) and (${codes.get('mosDepletionWidthFromGate')}).</figcaption>
-      </figure>
-      <div class="topic" data-category="mos"><strong>Ideal low-frequency MOS C–V</strong><span>Lecture 12 slide 24 · p-type Si</span></div>
-      <figure>
-        ${mosPlot('lecture12-mos-cv.png', 'MOS capacitance versus gate voltage in accumulation, depletion, and low-frequency inversion')}
-        <figcaption>High-frequency inversion stays near Cmin ${ref('24d')}, p. 8.</figcaption>
+      <div class="topic" data-category="mos"><strong>MOS electrostatics and ideal C–V</strong><span>Lecture 12 slides 20 and 24 · p-type Si</span></div>
+      <div class="mos-lecture-12-plots">
+        <figure>
+          ${mosPlot('lecture12-surface-potential.png', 'Surface potential versus gate voltage, approaching 2φF at threshold')}
+          ${mosPlot('lecture12-depletion-width.png', 'Depletion width versus gate voltage, approaching WT at threshold')}
+          <figcaption>Direct formulas (${codes.get('mosSurfacePotentialFromGate')}) and (${codes.get('mosDepletionWidthFromGate')}).</figcaption>
+        </figure>
+        <figure>
+          ${mosPlot('lecture12-mos-cv.png', 'MOS capacitance versus gate voltage in accumulation, depletion, and low-frequency inversion')}
+          <figcaption>Low frequency. At high frequency, inversion stays near Cmin ${ref('24d')}.</figcaption>
+        </figure>
+      </div>
+      <figure class="mos-extraction-slide">
+        ${mosPlot('lecture13-cv-parameter-extraction.png', 'Original slide showing how to extract oxide thickness, substrate doping, flat-band capacitance, flat-band voltage, and fixed oxide charge from MOS C–V data')}
+        <figcaption>Lecture 13 slide 17 · Extraction equations on p. 8.</figcaption>
       </figure>
     </div>`).replace('</head>', `${mosPlotCss}</head>`);
 };
