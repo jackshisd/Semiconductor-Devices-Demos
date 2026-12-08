@@ -94,6 +94,7 @@ export default function Plot({
   spans = [],
   height = 260,
   onInspect,
+  onSelect,
 }: {
   title: string;
   series: Series[];
@@ -108,6 +109,7 @@ export default function Plot({
   spans?: SpanLabel[];
   height?: number;
   onInspect?: (x: number) => string;
+  onSelect?: (x: number) => void;
 }) {
   const [hover, setHover] = useState<number | null>(null);
   const clipId = useId();
@@ -216,9 +218,14 @@ export default function Plot({
         <svg
           viewBox={`0 0 ${w} ${h}`}
           role="img"
-          aria-label={`${title}. Use left and right arrow keys to inspect.`}
+          aria-label={`${title}. Use left and right arrow keys to inspect.${onSelect ? ' Press Enter to select.' : ''}`}
           tabIndex={0}
           onKeyDown={(event) => {
+            if (event.key === 'Enter' && onSelect && hover !== null) {
+              event.preventDefault();
+              onSelect(hover);
+              return;
+            }
             if (!['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Escape'].includes(event.key)) return;
             event.preventDefault();
             if (event.key === 'Escape') {
@@ -242,6 +249,18 @@ export default function Plot({
             setHover(Math.max(xDomain[0], Math.min(xDomain[1], x)));
           }}
           onPointerLeave={() => setHover(null)}
+          onClick={
+            onSelect
+              ? (event) => {
+                  const bounds = event.currentTarget.getBoundingClientRect();
+                  const svgX = ((event.clientX - bounds.left) * w) / bounds.width;
+                  const svgY = ((event.clientY - bounds.top) * h) / bounds.height;
+                  if (svgX >= left && svgX <= w - right && svgY >= top && svgY <= h - bottom) {
+                    onSelect(clamp(X.invert(svgX)));
+                  }
+                }
+              : undefined
+          }
         >
           <defs>
             <clipPath id={clipId}>
@@ -439,7 +458,9 @@ export default function Plot({
         </div>
         <span className="inspect">
           {hover === null
-            ? 'Hover, touch, or use arrow keys to inspect'
+            ? onSelect
+              ? 'Click or tap to select · arrow keys and Enter also work'
+              : 'Hover, touch, or use arrow keys to inspect'
             : onInspect
               ? onInspect(clamp(hover))
               : `x = ${clamp(hover).toPrecision(4)}`}

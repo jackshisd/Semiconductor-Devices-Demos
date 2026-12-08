@@ -16,25 +16,42 @@ export default function MosSurfaceWidth() {
     [v.NA, v.tox, v.VFB],
   );
   const selected = mosSurfaceWidth(v.VG, params);
-  const sweep = useMemo(
-    () =>
-      Array.from({ length: 161 }, (_, i) => {
-        const voltage = gateRange[0] + (i * (gateRange[1] - gateRange[0])) / 160;
-        return { voltage, ...mosSurfaceWidth(voltage, params) };
-      }),
-    [params],
-  );
+  const sweep = useMemo(() => {
+    const threshold = mosSurfaceWidth(params.flatBand, params).thresholdVoltage;
+    const voltages = new Set([
+      params.flatBand,
+      threshold,
+      ...Array.from(
+        { length: 161 },
+        (_, i) => gateRange[0] + (i * (gateRange[1] - gateRange[0])) / 160,
+      ),
+    ]);
+    return [...voltages]
+      .sort((a, b) => a - b)
+      .map((voltage) => ({
+        voltage,
+        ...mosSurfaceWidth(voltage, params),
+      }));
+  }, [params]);
   const markers = [
-    { x: v.VFB, label: 'Flat band' },
-    { x: selected.thresholdVoltage, label: 'Threshold' },
-    { x: v.VG, label: 'Selected gate' },
+    { x: v.VFB, label: 'Flat band VFB' },
+    { x: selected.thresholdVoltage, label: 'Threshold VT' },
   ];
+  const regions = [
+    { from: gateRange[0], to: v.VFB, color: '#916bd5' },
+    { from: v.VFB, to: selected.thresholdVoltage, color: '#2672d9' },
+    { from: selected.thresholdVoltage, to: gateRange[1], color: '#14875f' },
+  ];
+  const selectGate = (voltage: number) => set('VG', clampGate(Math.round(voltage * 100) / 100));
+  const widthNm = selected.depletionWidth * 1e7;
   const region =
-    selected.regime === 'accumulation'
-      ? 'Accumulation: holes crowd the silicon surface; the depletion width is zero.'
-      : selected.regime === 'depletion'
-        ? 'Depletion: holes leave the surface, so both surface potential and depletion width grow.'
-        : 'Inversion: electrons gather at the surface; most extra gate voltage increases inversion charge.';
+    v.VG === v.VFB
+      ? 'Flat band: φₛ = 0 and W = 0. The depletion layer starts to grow as the gate voltage rises past this point.'
+      : selected.regime === 'accumulation'
+        ? 'Accumulation: holes crowd the silicon surface; the depletion width is zero.'
+        : selected.regime === 'depletion'
+          ? 'Depletion: holes leave the surface, so both surface potential and depletion width grow.'
+          : 'Inversion: electrons gather at the surface; most extra gate voltage increases inversion charge.';
   return (
     <DemoLayout
       controls={
@@ -91,6 +108,10 @@ export default function MosSurfaceWidth() {
           title="Lecture 12 depletion approximation"
           forms={[
             {
+              label: 'Gate voltage divides between silicon and oxide in depletion',
+              formula: String.raw`V_G-V_{FB}=\phi_s+\frac{qN_AW}{C_{ox}'}`,
+            },
+            {
               label: 'Surface potential during depletion',
               formula: String.raw`\phi_s=\frac{qN_A\varepsilon_{Si}}{2C_{ox}'^{\,2}}\left[\sqrt{1+\frac{2C_{ox}'^{\,2}(V_G-V_{FB})}{qN_A\varepsilon_{Si}}}-1\right]^2`,
             },
@@ -108,30 +129,45 @@ export default function MosSurfaceWidth() {
       }
     >
       <p className="carrier-motion-summary">
-        Move the gate voltage across flat band and threshold. The marker tracks the surface
-        potential and depletion width on both plots. Change doping or oxide thickness to see how the
-        threshold and the width shift.
+        Drag the gate-voltage slider or select a point on either plot. Both plots show the same gate
+        bias for p-type silicon. The shaded regions run from accumulation to depletion to inversion.
       </p>
       <p className="capacitance-dominance" role="status">
         {region}
       </p>
       <Metrics>
+        <Metric label="Selected gate voltage" value={fmt(v.VG, 3)} unit="V" />
         <Metric label="Surface potential φₛ" value={fmt(selected.surfacePotential, 3)} unit="V" />
-        <Metric label="Depletion width W" value={fmt(selected.depletionWidth * 1e7, 1)} unit="nm" />
+        <Metric label="Depletion width W" value={fmt(widthNm, 1)} unit="nm" />
         <Metric label="Threshold voltage Vₜ" value={fmt(selected.thresholdVoltage, 3)} unit="V" />
         <Metric
           label="Maximum depletion width Wₜ"
           value={fmt(selected.thresholdWidth * 1e7, 1)}
           unit="nm"
         />
+        <Metric
+          label="Surface potential at threshold 2φF"
+          value={fmt(selected.thresholdPotential, 3)}
+          unit="V"
+        />
       </Metrics>
       <Plot
         title="Surface potential φₛ versus gate voltage"
-        xLabel="Gate voltage Vᴳ (V)"
+        xLabel="Gate voltage VG (V)"
         yLabel="φₛ (V)"
         xDomain={gateRange}
         yDomain={[0, selected.thresholdPotential * 1.12]}
         markers={markers}
+        zones={regions}
+        points={[
+          {
+            x: v.VG,
+            y: selected.surfacePotential,
+            label: `φₛ = ${fmt(selected.surfacePotential, 3)} V`,
+            color: '#2672d9',
+          },
+        ]}
+        onSelect={selectGate}
         height={320}
         series={[
           {
@@ -155,11 +191,14 @@ export default function MosSurfaceWidth() {
       />
       <Plot
         title="Depletion width W versus gate voltage"
-        xLabel="Gate voltage Vᴳ (V)"
+        xLabel="Gate voltage VG (V)"
         yLabel="W (nm)"
         xDomain={gateRange}
         yDomain={[0, selected.thresholdWidth * 1e7 * 1.12]}
         markers={markers}
+        zones={regions}
+        points={[{ x: v.VG, y: widthNm, label: `W = ${fmt(widthNm, 1)} nm`, color: '#14875f' }]}
+        onSelect={selectGate}
         height={320}
         series={[
           {
