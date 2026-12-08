@@ -1,4 +1,5 @@
 import katex from 'katex';
+import { usedFinalEquations } from './final-equation-usage.mjs';
 
 // Use KaTeX's parsed source locations so fractions, subscripts, units and text
 // are never mistaken for standalone variables by a text replacement.
@@ -103,8 +104,13 @@ export function styleFinalHtml(html, pageNo, lastEquation) {
     count++;
   }
   const legend =
-    '<div class="input-key"><b>Bold</b>: prerequisite inputs · <span>Gray: fixed constants</span><br>Use given inputs directly; otherwise find them first.</div>';
+    '<div class="input-key"><b>Bold</b>: prerequisite inputs · <span>Gray: fixed constants</span><br><span class="use-star" aria-hidden="true">⭐</span> Used in a worked or assigned problem</div>';
   result = result.replace('<header>', '<header>' + legend);
+  result = result.replace(/<span class="eq-number">\((\d+)\)<\/span>/g, (number, id) =>
+    usedFinalEquations.has(Number(id))
+      ? `${number}<span class="use-star" role="img" aria-label="Used in a worked or assigned problem">⭐</span>`
+      : number,
+  );
   if (pageNo <= 8) {
     result = result
       .replace(/(\d\d) \/ 08/g, '$1 / 12')
@@ -120,8 +126,11 @@ export function styleFinalHtml(html, pageNo, lastEquation) {
   }
   result = result.replace(
     '</head>',
-    '<style>header{position:relative}.input-key{position:absolute;right:0;top:-18px;font:6.4pt/1.15 Arial,sans-serif;text-align:right;color:#35434d}.input-key span{color:#73808b}</style></head>',
+    '<style>header{position:relative}.input-key{position:absolute;right:0;top:-18px;font:6.4pt/1.15 Arial,sans-serif;text-align:right;color:#35434d}.input-key span{color:#73808b}.use-star{font-family:"Segoe UI Emoji","Segoe UI Symbol",sans-serif;font-size:.88em;line-height:0;margin-right:2px}</style></head>',
   );
+  if (pageNo === 5) {
+    result = result.replace('</head>', '<style>.page.eight .formula{margin-bottom:4px}</style></head>');
+  }
   if (!count) throw Error('No equations styled on page ' + pageNo);
   return result;
 }

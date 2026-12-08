@@ -60,3 +60,13 @@ test('updating final page counts never rewrites embedded image bytes', () => {
   assert.ok(result.includes(`src="${uri}"`));
   assert.ok(result.includes('<footer>7/12</footer>'));
 });
+
+test('stars mark reviewed equation labels without marking cross-references', () => {
+  const html = `<head></head><header></header>${katex.renderToString('C=Q/V')}
+    <span class="eq-number">(244)</span> See (244).
+    <span class="eq-number">(316)</span>`;
+  const result = styleFinalHtml(html, 9);
+  assert.match(result, /\(244\)<\/span><span class="use-star"[^>]*>⭐<\/span> See \(244\)\./);
+  assert.doesNotMatch(result, /\(316\)<\/span><span class="use-star"/);
+  assert.equal(result.match(/⭐/gu)?.length, 2);
+});

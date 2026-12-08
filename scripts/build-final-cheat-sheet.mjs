@@ -6,6 +6,7 @@ import { spawnSync } from 'node:child_process';
 import katex from 'katex';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { styleFinalHtml } from './style-final-equations.mjs';
+import { usedFinalEquations } from './final-equation-usage.mjs';
 
 const temp = resolve('tmp/pdfs'),
   output = resolve('output/pdf'),
@@ -875,11 +876,14 @@ try {
 }
 if (labels.length !== number || labels.sort((a, b) => a - b).some((label, i) => label !== i + 1))
   throw Error('Final equation references must be complete and unique.');
+for (const used of usedFinalEquations) {
+  if (!labels.includes(used)) throw Error(`Unknown reviewed equation (${used}).`);
+}
 writeFileSync(
   resolve(temp, 'final-equation-map.json'),
   JSON.stringify(Object.fromEntries(codes), null, 2),
 );
 copyFileSync(target, resolve(publicDir, 'ece121b-twelve-page-cheat-sheet.pdf'));
 console.log(
-  `Built twelve-page final sheet with input/constant emphasis; archived eight-page PDF unchanged; equations (1)–(${number}).`,
+  `Built twelve-page final sheet with ${usedFinalEquations.size} starred entries; archived eight-page PDF unchanged; equations (1)–(${number}).`,
 );
