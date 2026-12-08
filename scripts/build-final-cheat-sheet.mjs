@@ -46,7 +46,7 @@ const topic = (title, source) =>
   `<div class="topic" data-category="mosfet"><strong>${title}</strong><span>${source}</span></div>`;
 const note = (text) => `<div class="note">${text}</div>`;
 const scaling = (rows) =>
-  `<table class="scaling-table" data-category="mosfet"><thead><tr><th>Quantity</th><th>Constant field</th><th>Field × a</th></tr></thead><tbody>${rows
+  `<table class="scaling-table" data-category="mosfet"><thead><tr><th>Quantity</th><th>Voltage and size shrink by the same factor<br>(a = 1)</th><th>Voltage scales differently<br>(use a)</th></tr></thead><tbody>${rows
     .map(([key, label, constant, general]) => {
       const code = ++number;
       codes.set(key, code);
@@ -309,16 +309,19 @@ const pages = [
   {
     title: 'Lecture 16 · Constant-field and generalized scaling',
     left: [
-      topic('Define the scaling factors', 'L16 p4–8 · ratios are new value divided by old value'),
+      topic('Which column should I use?', 'L16 p4–8 · multiply the old quantity by the table entry'),
       eq(
         'scaleLengths',
         String.raw`L,W,T_{ox},x_j\ \longrightarrow\ \frac{L,W,T_{ox},x_j}{k},\qquad k>1`,
-        'All horizontal and vertical dimensions shrink. Ideal constant-field scaling also scales supply, overdrive and threshold consistently.',
+        'k = old size ÷ new size. For k = 2, channel length, width, oxide thickness, and junction depth all halve.',
       ),
       eq(
         'scaleVoltage',
         String.raw`V_{new}=\frac{a}{k}V_{old},\qquad\mathcal E_{new}=a\mathcal E_{old}`,
-        'Constant-field scaling has a = 1. Generalized scaling uses a > 1 when voltage shrinks less than geometry.',
+        'a = new field ÷ old field = k × (new voltage ÷ old voltage). Constant-field scaling uses a = 1.',
+      ),
+      note(
+        'Example with k = 2. If voltage also halves, use the first column: a = 1 and body doping doubles (278). If voltage stays fixed, use the second: the same voltage across half the distance doubles the field, so a = 2 and body doping quadruples (278).',
       ),
       scaling([
         ['scaleN', 'Body doping N', String.raw`k`, String.raw`ak`],
