@@ -142,8 +142,8 @@ const pages = [
       ),
       eq(
         'satVoltage',
-        String.raw`V_{DS,sat}=\frac{V_{GS}-V_{TN}}m,\qquad V_{SD,sat}=\frac{V_{SG}-|V_{TP}|}m`,
-        'VDS,sat and VSD,sat are the drain-bias magnitudes at pinch-off. Use positive gate overdrive.',
+        String.raw`\begin{aligned}V_{DS,sat}&=\frac{V_{GS}-V_{TN}}m,\qquad V_{SD,sat}=\frac{V_{SG}-|V_{TP}|}m\\&=\frac{V_{GS}-V_{TN}}{1+C_{\mathrm{dep},T}'/C_{\mathrm{oxe}}'}=\frac{V_{GS}-V_{TN}}{1+\dfrac{\varepsilon_{Si}T_{\mathrm{oxe}}}{\varepsilon_{ox}W_T}}\end{aligned}`,
+        `Long-channel pinch-off. The second line expands the NMOS result using (251). Use ${ref('23e')} for WT and positive gate overdrive.`,
         true,
       ),
       eq(
@@ -174,9 +174,6 @@ const pages = [
       topic(
         'HW6 Q1: work-function convention and numerical check',
         'Illustration at 300 K · values depend on the supplied mobility curve',
-      ),
-      note(
-        `Primes denote quantities per area. Use εox = 3.9ε0, Coxe′ (243), φF ${ref('23a')}, p-Si work function ${ref('22m')}, VFB ${ref('21d')}, depletion charge ${ref('23f')}, and threshold ${ref('23g')}. Work functions in eV give VFB numerically in volts.`,
       ),
       eq(
         'hw6Q1Setup',
@@ -297,6 +294,9 @@ const pages = [
       topic(
         'HW6 Q1: mobility iteration check',
         'Continue the numerical setup on page 9; verify μeff against the electron curve',
+      ),
+      note(
+        `Primes denote quantities per area. Use εox = 3.9ε0, Coxe′ (243), φF ${ref('23a')}, p-Si work function ${ref('22m')}, VFB ${ref('21d')}, depletion charge ${ref('23f')}, and threshold ${ref('23g')}. Work functions in eV give VFB numerically in volts.`,
       ),
       eq(
         'hw6Q1Iteration',
