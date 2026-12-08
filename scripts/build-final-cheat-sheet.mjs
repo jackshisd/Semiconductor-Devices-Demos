@@ -182,14 +182,14 @@ const longChannelTrends = [
     'Use (214), (221) for threshold, (219), (251) for body charge, (253)–(257) for I–V and body bias. Doping trends assume fixed gate work function. For velocity saturation, see the trend table on p. 12.',
   ),
 ].join('');
-const scaling = (rows) =>
-  `<table class="scaling-table" data-category="mosfet"><thead><tr><th>Quantity</th><th>Voltage and size shrink by the same factor<br>(a = 1)</th><th>Voltage scales differently<br>(use a)</th></tr></thead><tbody>${rows
-    .map(([key, label, constant, general]) => {
+const scalingFactors = (rows) =>
+  `<p class="scaling-factors" data-category="mosfet"><strong>Generalized scaling (new/old)</strong> ${rows
+    .map(([key, label, factor]) => {
       const code = ++number;
       codes.set(key, code);
-      return `<tr><td><span class="eq-number">(${code})</span>${label}</td><td>${math(constant)}</td><td>${math(general)}</td></tr>`;
+      return `<span class="scaling-factor"><span class="eq-number">(${code})</span>${label} ${math(factor)}</span>`;
     })
-    .join('')}</tbody></table>`;
+    .join(' · ')}</p>`;
 const pages = [
   {
     title: 'Lecture 15 · Channel charge, resistance and long-channel current',
@@ -466,16 +466,17 @@ const pages = [
       note(
         'Example, k = 2. If voltage halves, a = 1 and doping doubles. If voltage stays fixed, the field doubles, a = 2, and doping quadruples (278).',
       ),
-      scaling([
-        ['scaleN', 'Body doping N', String.raw`k`, String.raw`ak`],
-        ['scaleArea', 'Device area WL', String.raw`k^{-2}`, String.raw`k^{-2}`],
-        ['scaleDensity', 'Devices per chip area', String.raw`k^2`, String.raw`k^2`],
-        ['scaleCox', 'Capacitance per area Cox′', String.raw`k`, String.raw`k`],
-        ['scaleC', 'Total gate capacitance C', String.raw`k^{-1}`, String.raw`k^{-1}`],
-        ['scaleQsheet', 'Inversion sheet charge |Qinv′|', String.raw`1`, String.raw`a`],
-        ['scaleQtotal', 'Total gate charge Q = CV', String.raw`k^{-2}`, String.raw`a/k^2`],
-        ['scaleI', 'Long-channel drive current ID', String.raw`k^{-1}`, String.raw`a^2/k`],
-        ['scaleR', 'Effective on-resistance V/I', String.raw`1`, String.raw`a^{-1}`],
+      `<figure class="lecture-scaling-slide">${mosPlot('lecture16-constant-field-scaling.png', 'Original Lecture 16 table of constant-field scaling assumptions and their device and circuit consequences')}<figcaption>Lecture 16 slide 6 · The slide’s κ is k in (276)–(277).</figcaption></figure>`,
+      scalingFactors([
+        ['scaleN', 'Body doping', String.raw`ak`],
+        ['scaleArea', 'WL', String.raw`k^{-2}`],
+        ['scaleDensity', 'Device density', String.raw`k^2`],
+        ['scaleCox', 'Cox′', String.raw`k`],
+        ['scaleC', 'Total C', String.raw`k^{-1}`],
+        ['scaleQsheet', '|Qinv′|', String.raw`a`],
+        ['scaleQtotal', 'Total Q', String.raw`a/k^2`],
+        ['scaleI', 'Drive current', String.raw`a^2/k`],
+        ['scaleR', 'On-resistance', String.raw`a^{-1}`],
       ]),
       note(
         'Assume similar devices, fixed mobility and permittivity, and long-channel operation. As dimensions shrink, capacitance per area rises and total capacitance falls.',
@@ -508,17 +509,16 @@ const pages = [
         String.raw`P_{dyn}\approx\alpha_{sw}CV_{DD}^2f`,
         'αsw is switching activity, not the field-scaling factor a. At a proportionally scaled operating frequency this agrees with the VI scaling below.',
       ),
-      scaling([
-        ['scaleDelay', 'Delay CV/I', String.raw`k^{-1}`, String.raw`(ak)^{-1}`],
-        ['scaleFrequency', 'Operating speed ∝ 1/delay', String.raw`k`, String.raw`ak`],
-        ['scaleEnergy', 'Energy per switch CV²', String.raw`k^{-3}`, String.raw`a^2/k^3`],
+      scalingFactors([
+        ['scaleDelay', 'Delay', String.raw`(ak)^{-1}`],
+        ['scaleFrequency', 'Speed', String.raw`ak`],
+        ['scaleEnergy', 'Energy per switch', String.raw`a^2/k^3`],
         [
           'scalePower',
-          'Power per function, at scaled speed',
-          String.raw`k^{-2}`,
+          'Power per function at scaled speed',
           String.raw`a^3/k^2`,
         ],
-        ['scalePowerDensity', 'Power per chip area', String.raw`1`, String.raw`a^3`],
+        ['scalePowerDensity', 'Power density', String.raw`a^3`],
       ]),
       note(
         'Constant-field scaling improves speed at fixed power density. Generalized scaling raises field and power density. Velocity saturation can invalidate square-law scaling.',
@@ -809,7 +809,7 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
     pageNo === 9
       ? '<style>.page.final-supp .column:first-child .formula{margin:3px 0 1px}.page.final-supp .column:nth-child(2) .formula{margin:4px 0 3px}</style>'
       : pageNo === 11
-        ? '<style>.page.final-supp .column:first-child .formula{margin-bottom:2px}.scaling-table th,.scaling-table td{padding-block:2px}.effective-oxide-slide{margin:3px 0 0}.effective-oxide-slide img{display:block;width:91%;margin:0 auto}.effective-oxide-slide figcaption{font-size:7pt}</style>'
+        ? '<style>.page.final-supp .column:first-child .formula{margin-bottom:2px}.scaling-factors{font-size:7.5pt;line-height:1.32;margin:5px 0}.scaling-factor{white-space:nowrap}.effective-oxide-slide,.lecture-scaling-slide{margin:3px 0 0}.effective-oxide-slide img,.lecture-scaling-slide img{display:block;width:91%;margin:0 auto}.lecture-scaling-slide img{width:100%}.effective-oxide-slide figcaption,.lecture-scaling-slide figcaption{font-size:7pt}</style>'
         : '';
   let unstyled =
     pageNo <= 8
