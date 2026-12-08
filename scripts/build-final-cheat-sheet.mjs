@@ -208,14 +208,15 @@ const pages = [
       ),
       eq(
         'ron',
-        String.raw`\begin{aligned}R_{DS}&=V_{DS}/I_{DS}\\n:\ R_{on}&\simeq[\mu_nC_{oxe}'(W/L)(V_{GS}-V_{TN})]^{-1}\\p:\ R_{on}&\simeq[\mu_pC_{oxe}'(W/L)(V_{SG}-|V_{TP}|)]^{-1}\end{aligned}`,
-        'Above threshold and drain bias much smaller than overdrive. This is triode operation approximated as a resistor.',
+        String.raw`\begin{aligned}R_{DS}&=V_{DS}/I_{DS}\\n:\ R_{on}&\simeq\tfrac{L}{W\mu_{\mathrm{eff},n}C_{oxe}'(V_{GS}-V_{TN})}\\p:\ R_{on}&\simeq\tfrac{L}{W\mu_{\mathrm{eff},p}C_{oxe}'(V_{SG}-|V_{TP}|)}\end{aligned}`,
+        'Resistor approximation above threshold: VDS ≪ VGS − VTN for NMOS. For PMOS use VSD ≪ VSG − |VTP|.',
         true,
       ),
       eq(
         'lowDrainCurrent',
-        null,
-        'Low-drain-bias current: use VDS/Ron for NMOS or VSD/Ron for PMOS magnitude, with Ron from (244). This drops the quadratic term in (253).',
+        String.raw`I_{DS}\simeq W|Q_{inv}'|v=W|Q_{inv}'|\mu_{eff}\mathcal E_{\parallel}\simeq W|Q_{inv}'|\mu_{eff}\tfrac{V_{DS}}{L}`,
+        'L14 p11. Use inversion sheet charge from (247) and effective channel mobility. For PMOS current magnitude, use VSD and hole mobility. Full triode: (253).',
+        true,
       ),
       eq(
         'requiredGate',
@@ -806,7 +807,7 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
     pdf = resolve(temp, `ece121b-final-page-${pageNo}.pdf`);
   const pageCss =
     pageNo === 9
-      ? '<style>.page.final-supp .column:nth-child(2) .formula{margin:4px 0 3px}</style>'
+      ? '<style>.page.final-supp .column:first-child .formula{margin:3px 0 1px}.page.final-supp .column:nth-child(2) .formula{margin:4px 0 3px}</style>'
       : pageNo === 11
         ? '<style>.page.final-supp .column:first-child .formula{margin-bottom:2px}.scaling-table th,.scaling-table td{padding-block:2px}.effective-oxide-slide{margin:3px 0 0}.effective-oxide-slide img{display:block;width:91%;margin:0 auto}.effective-oxide-slide figcaption{font-size:7pt}</style>'
         : '';
