@@ -118,6 +118,38 @@ const addMosLecturePlots = (html) => {
       </figure>
     </div>`).replace('</head>', `${mosPlotCss}</head>`);
 };
+const trapSlideCss = `<style>
+  .column.mos-cv-compact{zoom:.85;display:grid;grid-template-columns:1fr 1fr;column-gap:9px;align-content:start}
+  .page.eight .mos-cv-compact > .flow-unit{display:contents}
+  .mos-cv-compact > .flow-unit > *{grid-column:1/-1}
+  .mos-cv-compact > .flow-unit > .cv-pair-formula{grid-column:auto}
+  .page.eight.mos .mos-cv-compact .formula{margin:1px 0 2px}
+  .mos-cv-compact figure{margin:3px auto 2px;width:90%}
+  .mos-cv-compact figure img{display:block;width:100%;height:auto}
+  .mos-cv-compact figcaption{font-size:7pt;line-height:1.15}
+</style>`;
+const fitMosTrapSlide = (html) => {
+  const pairedCodes = new Set([ref('15g'), '(314)', ref('15h'), ref('15i'), ref('15k'), ref('15l'), ref('25a'), ref('25b')]);
+  return html.replace(
+    /<div class="column">(?=<div class="flow-unit mos"><div data-category="mos" class="topic"><strong>MOS C–V: read the measured curve)/,
+    '<div class="column mos-cv-compact">',
+  ).replace(
+    /<div [^>]*class="formula( compact)?"[^>]*>(?:<div class="math">((?:(?!<\/div>)[\s\S])*)<\/div>)?<div class="purpose"><span class="eq-number">(\(\d+\))<\/span>/g,
+    (match, compact, oldMath, code) => {
+      if (pairedCodes.has(code)) {
+        return match.replace(`class="formula${compact ?? ''}"`, `class="formula${compact ?? ''} cv-pair-formula"`);
+      }
+      if (code === '(236)' && oldMath) {
+        const inlineImplant = String.raw`\Delta V_{th}\simeq\frac{q(N_{A,I}-N_{D,I})}{C_{ox}'},\quad N_I=\frac{C_{ox}'|V_{th,new}-V_{th,old}|}{q}`;
+        return match.replace(oldMath, () => math(inlineImplant));
+      }
+      return match;
+    },
+  ).replace(
+    /<div class="note">Shallow, fully ionized implant[^<]*<\/div>/,
+    '<div class="note">Shallow, fully ionized sheet implant in depletion. Choose the signed target shift first.</div>',
+  ).replace('</head>', `${trapSlideCss}</head>`);
+};
 const longChannelTrends = [
   topic(
     'MOSFET trends: long-channel model',
@@ -643,7 +675,8 @@ const topicalAdditions = [
         'High-frequency C–V: trap charge is fixed during the AC probe but can change with DC bias. Shift the ideal curve left where donor traps are positively charged.',
         true,
         'mos',
-      ),
+      ) +
+      `<figure>${mosPlot('lecture13-interface-trap-charge.png', 'Interface trap charge slide showing C–V stretch-out and donor-like trap occupancy at three gate biases')}<figcaption>Lecture 13 slide 20 · Donor-like traps on n-type silicon.</figcaption></figure>`,
   ],
   [
     9,
@@ -777,6 +810,7 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
     unstyled = unstyled.replace(anchor, (label) => label + addition);
   }
   if (pageNo === 7) unstyled = addMosLecturePlots(unstyled);
+  if (pageNo === 8) unstyled = fitMosTrapSlide(unstyled);
   if (pageNo === 12) unstyled = unstyled.replace('</head>', `${trendCss}</head>`);
   for (const match of unstyled.matchAll(/class="eq-number">\((\d+)\)/g)) labels.push(+match[1]);
   writeFileSync(html, styleFinalHtml(unstyled, pageNo, number));
