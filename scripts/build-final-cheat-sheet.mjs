@@ -23,6 +23,14 @@ const ref = (key) =>
       throw Error('Unknown core equation ' + key);
     })()
   })`;
+const mosCrossReferences = new Map([
+  [ref('22d'), `Signed sheet charge. Use W from ${ref('22c')}, or ${ref('23e')} at threshold. Acceptors are negative and donors positive.`],
+  [ref('22k'), `N-substrate threshold. Use VFB ${ref('21d')}, φF ${ref('22j')}, positive depletion charge ${ref('23f')}, and Cox′ ${ref('21a')}.`],
+  [ref('23e'), `Max. depletion width WT ≡ Wmax. Use φF ${ref('23a')} to find WT for ${ref('23f')}.`],
+  [ref('23f'), `Signed depletion charge (C/cm²). Use WT ${ref('23e')}. N type: positive Qd,max⁽ⁿ⁾ in ${ref('22k')}. P type: use the magnitude in ${ref('23g')}.`],
+  [ref('23g'), `P-body threshold. VFB ${ref('21d')}, φF ${ref('23a')}, |Qdep,T′| ${ref('23f')}, Cox′ ${ref('21a')}.`],
+  [ref('24c'), `Depletion capacitance per area. Use W ${ref('22c')}, or WT ${ref('23e')} at threshold.`],
+]);
 let number = Math.max(...Object.values(coreMap).map(Number));
 if (number !== 242)
   throw Error('Final sheet must start with the preserved 242-equation Midterm 2 edition.');
@@ -503,7 +511,11 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
     : '';
   const unstyled =
     pageNo <= 8
-      ? readFileSync(resolve(temp, `ece121b-eight-page-${pageNo}.html`), 'utf8')
+      ? readFileSync(resolve(temp, `ece121b-eight-page-${pageNo}.html`), 'utf8').replace(
+          /(<span class="eq-number">(\(\d+\))<\/span>)([^<]*)/g,
+          (match, label, code) =>
+            mosCrossReferences.has(code) ? label + mosCrossReferences.get(code) : match,
+        )
       : `${head}${css}${pageCss}</head><body>${markup}</body></html>`;
   writeFileSync(html, styleFinalHtml(unstyled, pageNo));
   const result = spawnSync(
