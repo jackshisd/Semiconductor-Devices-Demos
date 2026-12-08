@@ -142,8 +142,8 @@ const pages = [
       ),
       eq(
         'satVoltage',
-        String.raw`\begin{aligned}V_{DS,sat}&=\frac{V_{GS}-V_{TN}}m,\qquad V_{SD,sat}=\frac{V_{SG}-|V_{TP}|}m\\&=\frac{V_{GS}-V_{TN}}{1+C_{\mathrm{dep},T}'/C_{\mathrm{oxe}}'}=\frac{V_{GS}-V_{TN}}{1+\dfrac{\varepsilon_{Si}T_{\mathrm{oxe}}}{\varepsilon_{ox}W_T}}\end{aligned}`,
-        `Long-channel pinch-off. The second line expands the NMOS result using (251). Use ${ref('23e')} for WT and positive gate overdrive.`,
+        String.raw`\begin{aligned}V_{DS,sat}&=\frac{V_{GS}-V_{TN}}m,\quad V_{SD,sat}=\frac{V_{SG}-|V_{TP}|}m\\V_{DS}&=\frac{V_{ov}-\sqrt{V_{ov}^2-2mI_D/\beta_n}}m\quad\text{(NMOS triode)}\\V_{DS,sat}&=\sqrt{\frac{2I_{D,sat}}{m\mu_nC_{oxe}'(W/L)}}\quad\text{(NMOS knee)}\end{aligned}`,
+        'Invert (253) or (255). Vov = VGS − VTN and βn is from (243).',
         true,
       ),
       eq(
@@ -172,7 +172,7 @@ const pages = [
         true,
       ),
       topic(
-        'HW6 Q1: work-function convention and numerical check',
+        'HW6 Q1: threshold and work function',
         'Illustration at 300 K · values depend on the supplied mobility curve',
       ),
       eq(
