@@ -79,6 +79,39 @@ const trendTable = (headers, rows) =>
   `<table class="mosfet-trends"><thead><tr>${headers.map((header) => `<th scope="col">${header}</th>`).join('')}</tr></thead><tbody>${rows.map(([change, ...effects]) => `<tr><th scope="row">${change}</th>${effects.map((effect) => `<td>${effect}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 const trendCss =
   '<style>.mosfet-trends{border-collapse:collapse;width:100%;font-size:7.2pt;line-height:1.15;margin:3px 0 5px}.mosfet-trends th,.mosfet-trends td{border-bottom:.5pt solid #cbd8e0;padding:2px 3px;text-align:left;vertical-align:top}.mosfet-trends thead th{background:#eaf1f7}.mosfet-trends tbody th{font-weight:600}</style>';
+const mosPlotCss = `<style>
+  .column:nth-child(2){zoom:.94}
+  .mos-slide-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .mos-slide-pair figure,.mos-lecture-plots figure{margin:0}
+  .mos-slide-pair img,.mos-lecture-plots img{display:block;width:100%;height:auto}
+  .mos-slide-pair figcaption,.mos-lecture-plots figcaption{font-size:7pt;line-height:1.15}
+  .mos-lecture-plots img{width:81%;margin:0 auto}
+</style>`;
+const mosPlot = (filename, alt) =>
+  `<img src="data:image/png;base64,${readFileSync(resolve(publicDir, filename)).toString('base64')}" alt="${alt}">`;
+const addMosLecturePlots = (html) => {
+  const operatingSlides = /<div class="flow-unit mos"><div data-category="mos" class="topic"><strong>Lecture 11 slide 12:[\s\S]*?(<img [^>]+>)<div class="xref">[^<]+<\/div><\/div><\/div><div class="flow-unit mos"><div data-category="mos" class="topic"><strong>Lecture 11 slide 13:[\s\S]*?(<img [^>]+>)<\/div><\/div>/;
+  if (!operatingSlides.test(html)) throw Error('Missing MOS operating-region slides on page 7.');
+  return html.replace(operatingSlides, (_, pType, nType) => `
+    <div class="topic" data-category="mos"><strong>MOS operating regions</strong><span>Lecture 11 slides 12–13</span></div>
+    <div class="mos-slide-pair">
+      <figure>${pType}<figcaption>P-type Si. Slide assumes VFB = 0.</figcaption></figure>
+      <figure>${nType}<figcaption>N-type Si.</figcaption></figure>
+    </div>
+    <div class="mos-lecture-plots">
+      <div class="topic" data-category="mos"><strong>Surface potential and depletion width</strong><span>Lecture 12 slide 20 · p-type Si</span></div>
+      <figure>
+        ${mosPlot('lecture12-surface-potential.png', 'Surface potential versus gate voltage, approaching 2φF at threshold')}
+        ${mosPlot('lecture12-depletion-width.png', 'Depletion width versus gate voltage, approaching WT at threshold')}
+        <figcaption>Direct formulas (${codes.get('mosSurfacePotentialFromGate')}) and (${codes.get('mosDepletionWidthFromGate')}).</figcaption>
+      </figure>
+      <div class="topic" data-category="mos"><strong>Ideal low-frequency MOS C–V</strong><span>Lecture 12 slide 24 · p-type Si</span></div>
+      <figure>
+        ${mosPlot('lecture12-mos-cv.png', 'MOS capacitance versus gate voltage in accumulation, depletion, and low-frequency inversion')}
+        <figcaption>High-frequency inversion stays near Cmin ${ref('24d')}, p. 8.</figcaption>
+      </figure>
+    </div>`).replace('</head>', `${mosPlotCss}</head>`);
+};
 const longChannelTrends = [
   topic(
     'MOSFET trends: long-channel model',
@@ -670,11 +703,22 @@ const topicalAdditions = [
   ],
   [
     7,
-    ref('22q'),
+    ref('22o'),
     eq(
-      'mosDepletionClosedForm',
-      String.raw`\begin{aligned}\psi_s&=\frac{qN_A\varepsilon_{Si}}{2(C_{ox}')^2}\left[\sqrt{1+\frac{2(C_{ox}')^2(V_G-V_{FB})}{qN_A\varepsilon_{Si}}}-1\right]^2\\ W&=\frac{\varepsilon_{Si}}{C_{ox}'}\left[\sqrt{1+\frac{2(C_{ox}')^2(V_G-V_{FB})}{qN_A\varepsilon_{Si}}}-1\right]\end{aligned}`,
-      `L12 p20. P-type depletion: VFB < VG < Vth. Plateaus: ${ref('23b')}, ${ref('23e')}.`,
+      'mosSurfacePotentialFromGate',
+      String.raw`\psi_s=\frac{qN_A\varepsilon_{Si}}{2(C_{ox}')^2}\left[\sqrt{1+\frac{2(C_{ox}')^2(V_G-V_{FB})}{qN_A\varepsilon_{Si}}}-1\right]^2`,
+      `L12 p20. P-type depletion: VFB < VG < Vth. Surface potential at threshold: ${ref('23b')}.`,
+      true,
+      'mos',
+    ),
+  ],
+  [
+    7,
+    ref('22c'),
+    eq(
+      'mosDepletionWidthFromGate',
+      String.raw`W=\frac{\varepsilon_{Si}}{C_{ox}'}\left[\sqrt{1+\frac{2(C_{ox}')^2(V_G-V_{FB})}{qN_A\varepsilon_{Si}}}-1\right]`,
+      `L12 p20. P-type depletion: VFB < VG < Vth. Maximum width: ${ref('23e')}.`,
       true,
       'mos',
     ),
@@ -726,9 +770,7 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
     if (!anchor.test(unstyled)) throw Error(`Missing insertion point ${after} on page ${pageNo}`);
     unstyled = unstyled.replace(anchor, (label) => label + addition);
   }
-  if (pageNo === 7) {
-    unstyled = unstyled.replace('</head>', '<style>.column:nth-child(2){zoom:.90}</style></head>');
-  }
+  if (pageNo === 7) unstyled = addMosLecturePlots(unstyled);
   if (pageNo === 12) unstyled = unstyled.replace('</head>', `${trendCss}</head>`);
   for (const match of unstyled.matchAll(/class="eq-number">\((\d+)\)/g)) labels.push(+match[1]);
   writeFileSync(html, styleFinalHtml(unstyled, pageNo, number));
