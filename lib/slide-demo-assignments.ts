@@ -102,6 +102,7 @@ export const lectureAssociations: Record<string, Partial<Record<ExperimentSlug, 
     'channel-length-modulation': [15],
   },
   'lecture-15': {
+    'mosfet-threshold-extraction': [12],
     'mosfet-pinch-off': [7, 6, 13, 14, 15],
   },
   'lecture-16': {

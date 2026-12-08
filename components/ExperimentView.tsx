@@ -102,6 +102,7 @@ const demos: Record<ExperimentSlug, ComponentType<{ initialMos?: MosInitial }>> 
   'mos-deep-depletion': lazy(() => import('./MosDeepDepletion')),
   'mos-oxide-charge': lazy(() => import('./MosOxideCharge')),
   'mos-gate-stack': lazy(() => import('./MosGateStack')),
+  'mosfet-threshold-extraction': lazy(() => import('./MosfetThresholdExtraction')),
   'mosfet-pinch-off': lazy(() =>
     import('./MosfetPinchOff').then((m) => ({ default: m.PinchOffDemo })),
   ),

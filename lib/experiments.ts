@@ -277,6 +277,12 @@ const catalog = [
     group: 'MOS capacitors',
   },
   {
+    slug: 'mosfet-threshold-extraction',
+    title: 'MOSFET threshold from an I–V curve',
+    subtitle: 'Extrapolate a low-drain-bias transfer curve and measure the threshold offset',
+    group: 'MOSFETs',
+  },
+  {
     slug: 'mosfet-pinch-off',
     title: 'MOSFET pinch-off',
     subtitle:
