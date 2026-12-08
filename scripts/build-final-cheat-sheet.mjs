@@ -24,16 +24,41 @@ const ref = (key) =>
     })()
   })`;
 const mosCrossReferences = new Map([
-  [ref('22d'), `Signed sheet charge. Use W from ${ref('22c')}, or ${ref('23e')} at threshold. Acceptors are negative and donors positive.`],
-  [ref('22k'), `N-substrate threshold. Use VFB ${ref('21d')}, φF ${ref('22j')}, positive depletion charge ${ref('23f')}, and Cox′ ${ref('21a')}.`],
-  [ref('23e'), `Max. depletion width WT ≡ Wmax. Use φF ${ref('23a')} to find WT for ${ref('23f')}.`],
-  [ref('23f'), `Signed depletion charge (C/cm²). Use WT ${ref('23e')}. N type: positive Qd,max⁽ⁿ⁾ in ${ref('22k')}. P type: use the magnitude in ${ref('23g')}.`],
-  [ref('23g'), `P-body threshold. VFB ${ref('21d')}, φF ${ref('23a')}, |Qdep,T′| ${ref('23f')}, Cox′ ${ref('21a')}.`],
-  [ref('24c'), `Depletion capacitance per area. Use W ${ref('22c')}, or WT ${ref('23e')} at threshold.`],
+  ['(138)', 'One-sided critical-field estimate. Full two-sided breakdown: (309), below.'],
+  [
+    ref('22d'),
+    `Signed sheet charge. Use W from ${ref('22c')}, or ${ref('23e')} at threshold. Acceptors are negative and donors positive.`,
+  ],
+  [
+    ref('22k'),
+    `N-substrate threshold. Use VFB ${ref('21d')}, φF ${ref('22j')}, positive depletion charge ${ref('23f')}, and Cox′ ${ref('21a')}.`,
+  ],
+  [
+    ref('23e'),
+    `Max. depletion width WT ≡ Wmax. Use φF ${ref('23a')} to find WT for ${ref('23f')}.`,
+  ],
+  [
+    ref('23f'),
+    `Signed depletion charge (C/cm²). Use WT ${ref('23e')}. N type: positive Qd,max⁽ⁿ⁾ in ${ref('22k')}. P type: use the magnitude in ${ref('23g')}.`,
+  ],
+  [
+    ref('23g'),
+    `P-body threshold. VFB ${ref('21d')}, φF ${ref('23a')}, |Qdep,T′| ${ref('23f')}, Cox′ ${ref('21a')}.`,
+  ],
+  [
+    ref('24c'),
+    `Depletion capacitance per area. Use W ${ref('22c')}, or WT ${ref('23e')} at threshold.`,
+  ],
 ]);
 const squareLawReferences = new Map([
-  [ref('25a'), 'Triode: use (253), p. 9, with m = 1. Gate overdrive must be positive and drain-bias magnitude must be below the knee.'],
-  [ref('25b'), 'Saturation: use (254)–(255), p. 9, with m = 1. Gate overdrive must be positive and drain-bias magnitude must reach the knee.'],
+  [
+    ref('25a'),
+    'Triode: use (253), p. 9, with m = 1. Gate overdrive must be positive and drain-bias magnitude must be below the knee.',
+  ],
+  [
+    ref('25b'),
+    'Saturation: use (254)–(255), p. 9, with m = 1. Gate overdrive must be positive and drain-bias magnitude must reach the knee.',
+  ],
 ]);
 let number = Math.max(...Object.values(coreMap).map(Number));
 if (number !== 242)
@@ -50,6 +75,33 @@ const eq = (key, tex, purpose, compact = false, category = 'mosfet') => {
 const topic = (title, source) =>
   `<div class="topic" data-category="mosfet"><strong>${title}</strong><span>${source}</span></div>`;
 const note = (text) => `<div class="note">${text}</div>`;
+const trendTable = (headers, rows) =>
+  `<table class="mosfet-trends"><thead><tr>${headers.map((header) => `<th scope="col">${header}</th>`).join('')}</tr></thead><tbody>${rows.map(([change, ...effects]) => `<tr><th scope="row">${change}</th>${effects.map((effect) => `<td>${effect}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const trendCss =
+  '<style>.mosfet-trends{border-collapse:collapse;width:100%;font-size:7.2pt;line-height:1.15;margin:3px 0 5px}.mosfet-trends th,.mosfet-trends td{border-bottom:.5pt solid #cbd8e0;padding:2px 3px;text-align:left;vertical-align:top}.mosfet-trends thead th{background:#eaf1f7}.mosfet-trends tbody th{font-weight:600}</style>';
+const longChannelTrends = [
+  topic(
+    'MOSFET trends: long-channel model',
+    'Increase one variable at a time · PMOS values are magnitudes',
+  ),
+  trendTable(
+    ['Increase', 'What changes', 'Knee and current'],
+    [
+      ['Body doping N', '|Vth| ↑, WT ↓, m ↑, μeff usually ↓', 'Knee ↓, plateau ↓'],
+      ['Oxide thickness Toxe', 'Coxe′ ↓, m ↑ at fixed WT and Vth', 'Knee ↓, plateau ↓'],
+      ['Gate bias VGS or VSG', 'Overdrive ↑', 'Knee ↑, plateau ↑'],
+      ['Threshold magnitude', 'Overdrive ↓', 'Knee ↓, plateau ↓'],
+      ['Width W', 'More channel area across the flow', 'Knee same, plateau ↑'],
+      ['Length L', 'Field VDS/L ↓ at the same bias', 'Knee same, plateau ↓'],
+      ['Reverse body bias', '|Vth| ↑, overdrive ↓', 'Drive current ↓'],
+      ['Mobility μeff', 'On-resistance ↓', 'Knee same, plateau ↑'],
+      ['Modulation λ', 'Saturation slope ↑, ro ↓', 'Same knee, more current past it'],
+    ],
+  ),
+  note(
+    'Use (214), (221) for threshold, (219), (251) for body charge, (253)–(257) for I–V and body bias. Doping trends assume fixed gate work function. For velocity saturation, see the trend table on p. 12.',
+  ),
+].join('');
 const scaling = (rows) =>
   `<table class="scaling-table" data-category="mosfet"><thead><tr><th>Quantity</th><th>Voltage and size shrink by the same factor<br>(a = 1)</th><th>Voltage scales differently<br>(use a)</th></tr></thead><tbody>${rows
     .map(([key, label, constant, general]) => {
@@ -238,6 +290,9 @@ const pages = [
       note(
         'Lower threshold increases drive current at a fixed supply, but increases off-current exponentially. Smaller swing allows a lower threshold for the same leakage target. Thinner or higher-k oxide increases gate coupling; lower body doping reduces depletion capacitance.',
       ),
+      note(
+        'Leakage trends at fixed off-state bias: |Vth| ↑ reduces off current by (264)–(266). Body doping ↑ tends to raise S, while Toxe ↓ lowers S through (262). A higher VDS can raise leakage through DIBL (305)–(306).',
+      ),
     ].join(''),
     right: [
       topic(
@@ -313,7 +368,10 @@ const pages = [
   {
     title: 'Lecture 16 · Constant-field and generalized scaling',
     left: [
-      topic('Which column should I use?', 'L16 p4–8 · multiply the old quantity by the table entry'),
+      topic(
+        'Which column should I use?',
+        'L16 p4–8 · multiply the old quantity by the table entry',
+      ),
       eq(
         'scaleLengths',
         String.raw`L,W,T_{ox},x_j\ \longrightarrow\ \frac{L,W,T_{ox},x_j}{k},\qquad k>1`,
@@ -339,7 +397,7 @@ const pages = [
         ['scaleR', 'Effective on-resistance V/I', String.raw`1`, String.raw`a^{-1}`],
       ]),
       note(
-        'The table assumes similar devices, constant mobility, unchanged dielectric permittivity, and long-channel drift/square-law behavior. C per area increases while total C decreases: distinguish those two quantities. Doping must rise to keep depletion widths scaled.',
+        'Assume similar devices, fixed mobility and permittivity, and long-channel operation. As dimensions shrink, capacitance per area rises and total capacitance falls.',
       ),
       eq(
         'scaleW',
@@ -391,7 +449,7 @@ const pages = [
       ),
       topic('Practice final: equation finder', 'Winter 2024 example'),
       note(
-        'Q1: scaling (276)–(295), threshold (236), (305), diode (117)–(119), (165), LED (186)–(188), swing (262).<br>Q2: knee and plateau (243), (253)–(255).<br>Q3: velocity saturation (298)–(303).<br>Q4: PMOS φF (213), WT (219), m (251), and (253)–(255).<br>Q5–7: equations (309)–(312), p. 12.',
+        'Q1: scaling (276)–(295), diode (117)–(119), LED (186), swing (262), threshold shifts (236), (305).<br>Q2: knee and plateau (243), (253)–(255). Q3: (298)–(303).<br>Q4: PMOS φF (213), WT (219), m (251), and (253)–(255).<br>Q5: (309), p. 5. Q6: (310)–(311), p. 8. Q7: (312), p. 9.',
       ),
     ].join(''),
   },
@@ -447,7 +505,24 @@ const pages = [
         'When L approaches a mean free path, some carriers cross with few scattering events. Their average transit speed can exceed the bulk steady-state vsat: velocity overshoot or quasi-ballistic transport. The local drift and saturation-speed approximations become less accurate.',
       ),
       note(
-        'Keep the mechanisms separate: tapering reduces drain-end channel charge; pinch-off marks long-channel saturation; channel-length modulation shortens the conducting channel after pinch-off; velocity saturation limits speed; DIBL lowers the source barrier; punchthrough creates a deep leakage path.',
+        'Pinch-off depletes the drain end, channel length modulation shortens the conducting channel, and velocity saturation limits speed. DIBL lowers the source barrier. Punchthrough creates a deep leakage path.',
+      ),
+      topic(
+        'MOSFET trends: velocity saturation',
+        'Example final Q3 · use (300) for voltage and (302) for current',
+      ),
+      trendTable(
+        ['Increase', 'Knee voltage', 'Plateau current'],
+        [
+          ['Oxide thickness Toxe', '↓ (m rises)', '↓ (Coxe′ falls)'],
+          ['Width W', 'Same', '↑'],
+          ['Length L', '↑', '↓, nearly flat in the limit'],
+          ['Threshold magnitude', '↓', '↓'],
+          ['Gate bias VGS or VSG', '↑', '↑'],
+        ],
+      ),
+      note(
+        'Hold mobility, WT and other inputs fixed. In limit (303), plateau current is nearly independent of L.',
       ),
     ].join(''),
     right: [
@@ -495,21 +570,34 @@ const pages = [
       note(
         'Mitigation: shrink oxide thickness and junction depth with channel length; improve gate coupling; use suitable body doping. A retrograde profile is lightly doped near the surface for mobility and more heavily doped below it to limit deep depletion and punchthrough.',
       ),
-      topic('Practice final: extra equations', 'Winter 2024 example · Questions 5–7'),
-      eq(
-        'examBreakdown',
-        String.raw`V_{R,\mathrm{BR}}=\frac{\varepsilon_{Si}\mathcal E_{\mathrm{crit}}^2}{2q}\left(\frac1{N_A}+\frac1{N_D}\right)-V_{bi}`,
-        'Q5: breakdown magnitude for an abrupt PN junction. Use (92) for Vbi and (96), (107) for W and C at the stated reverse bias.',
-        true,
-        'diodes',
-      ),
-      eq(
-        'examTrapCharge',
-        String.raw`E_{IT}=E_{IT,FB}-q\psi_s,\quad Q_{it}'=qN_{it}[1-f(E_{IT})]`,
-        'Q6: ψs is surface minus bulk potential. Compare EIT with EF when using (7). Donor traps are neutral when filled and positive when empty.',
-        true,
-        'mos',
-      ),
+      longChannelTrends,
+    ].join(''),
+  },
+];
+
+// Keep established exam equation numbers while placing formulas with their topics.
+const topicalAdditions = [
+  [
+    5,
+    '(138)',
+    eq(
+      'examBreakdown',
+      String.raw`V_{R,\mathrm{BR}}=\frac{\varepsilon_{Si}\mathcal E_{\mathrm{crit}}^2}{2q}\left(\frac1{N_A}+\frac1{N_D}\right)-V_{bi}`,
+      'Q5: reverse breakdown magnitude. Use (92) for Vbi and (96), (107) for W and C.',
+      true,
+      'diodes',
+    ),
+  ],
+  [
+    8,
+    ref('15i'),
+    eq(
+      'examTrapCharge',
+      String.raw`E_{IT}=E_{IT,FB}-q\psi_s,\quad Q_{it}'=qN_{it}[1-f(E_{IT})]`,
+      'Interface traps (L13 p20, Q6). For n-body depletion ψs &lt; 0, so EIT rises. Use (7) to find occupancy. Donor traps are neutral when filled and positive when empty.',
+      true,
+      'mos',
+    ) +
       eq(
         'examTrapCv',
         String.raw`V_G=V_{FB,0}+\psi_s-\frac{Q_s'+Q_{it}'}{C_{ox}'},\quad\Delta V_G\big|_{\psi_s}=-\frac{Q_{it}'}{C_{ox}'}`,
@@ -517,14 +605,69 @@ const pages = [
         true,
         'mos',
       ),
+  ],
+  [
+    9,
+    '(245)',
+    eq(
+      'examDrainGateBattery',
+      String.raw`V_{GS}=V_G,\quad V_{DS}=V_G-V_B,\quad V_{B,\mathrm{knee}}=V_{TN}\ (m=1)`,
+      'Q7: source grounded and battery positive at gate. Check cutoff first, then use (240)–(241) to select triode or saturation.',
+      true,
+    ),
+  ],
+  [
+    2,
+    '(36)',
+    eq(
+      'thermalSpeed',
+      String.raw`v_{\mathrm{th,rms}}=\sqrt{\frac{3k_BT}{m^*}}`,
+      'L3 p25: thermal RMS speed. Use the electron or hole effective mass in SI units.',
+      true,
+      'transport',
+    ),
+  ],
+  [
+    8,
+    ref('15g'),
+    eq(
+      'quasiStaticCv',
+      String.raw`C=\frac{I_G}{dV_G/dt}`,
+      'L13 p8: quasi-static C–V from the gate current during a slow voltage ramp.',
+      true,
+      'mos',
+    ),
+  ],
+  [
+    8,
+    ref('15i'),
+    eq(
+      'oxideChargeEffects',
+      String.raw`\begin{aligned}\Delta V_{FB}&=-Q_F'/C_{ox}',\quad |Q_M'|=C_{ox}'|\Delta V_{FB}|\\\Delta V_{th}&=-\frac{1}{\varepsilon_{ox}}\int_0^{T_{ox}}x\,\rho_{ox}(x)\,dx\end{aligned}`,
+      'L13 p15–19: fixed interface charge, mobile-charge stress shift, and distributed oxide charge. x starts at the gate.',
+      true,
+      'mos',
+    ),
+  ],
+  [
+    11,
+    '(287)',
+    `<div class="topic" data-category="junctions"><strong>BJT forward-active gain · slides 14–17</strong></div>` +
       eq(
-        'examDrainGateBattery',
-        String.raw`V_{GS}=V_G,\quad V_{DS}=V_G-V_B,\quad V_{B,\mathrm{knee}}=V_{TN}\ (m=1)`,
-        'Q7: source grounded and battery positive at gate. Check cutoff first, then use (240)–(241) to select triode or saturation.',
+        'bjtGain',
+        String.raw`\gamma=\frac{I_{Ep}}{I_{Ep}+I_{En}},\quad\alpha_T=\frac{I_{Cp}}{I_{Ep}},\quad\alpha_{dc}=\gamma\alpha_T,\quad\beta_{dc}\approx\frac{\alpha_{dc}}{1-\alpha_{dc}}`,
+        'Current magnitudes. PNP: Ep and Cp are hole currents, En is electron current. Swap carriers for NPN.',
         true,
+        'junctions',
+      ) +
+      eq(
+        'bjtTerminal',
+        String.raw`I_E=I_C+I_B,\quad I_C=\alpha_{dc}I_E+I_{CBO}\approx\beta_{dc}I_B`,
+        'The last approximation neglects collector leakage.',
+        true,
+        'junctions',
       ),
-    ].join(''),
-  },
+  ],
 ];
 
 const sourceHtml = readFileSync(template, 'utf8');
@@ -540,21 +683,23 @@ const python =
     '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe',
   );
 const pdfs = [];
+const labels = [];
 for (let pageNo = 1; pageNo <= 12; pageNo++) {
   const page = pages[pageNo - 9] ?? { title: '', left: '', right: '' };
-  const markup = `<section class="page eight final-supp"><header><h1>ECE 121B &nbsp; Final exam formula reference</h1><div class="meta"><strong>${pageNo} / 12 &nbsp; ${page.title}</strong></div><div class="route">${legend}</div></header><div class="columns"><div class="column">${page.left}</div><div class="column">${page.right}</div></div><footer><span>Final supplement · first eight pages preserve the Midterm 2 core · equations continue in reading order</span><span>${pageNo}/12</span></footer></section>`;
+  const markup = `<section class="page eight final-supp"><header><h1>ECE 121B &nbsp; Final exam formula reference</h1><div class="meta"><strong>${pageNo} / 12 &nbsp; ${page.title}</strong></div><div class="route">${legend}</div></header><div class="columns"><div class="column">${page.left}</div><div class="column">${page.right}</div></div><footer><span>Final exam reference · equation numbers are stable across revisions</span><span>${pageNo}/12</span></footer></section>`;
   const html = resolve(temp, `ece121b-final-page-${pageNo}.html`),
     pdf = resolve(temp, `ece121b-final-page-${pageNo}.pdf`);
-  const pageCss = pageNo === 9
-    ? '<style>.page.final-supp .column:nth-child(2) .formula{margin:4px 0 3px}</style>'
-    : '';
-  const unstyled =
+  const pageCss =
+    pageNo === 9
+      ? '<style>.page.final-supp .column:nth-child(2) .formula{margin:4px 0 3px}</style>'
+      : pageNo === 11
+        ? '<style>.page.final-supp .column:first-child .formula{margin-bottom:2px}</style>'
+        : '';
+  let unstyled =
     pageNo <= 8
       ? readFileSync(resolve(temp, `ece121b-eight-page-${pageNo}.html`), 'utf8')
-          .replace(
-            /(<span class="eq-number">(\(\d+\))<\/span>)([^<]*)/g,
-            (match, label, code) =>
-              mosCrossReferences.has(code) ? label + mosCrossReferences.get(code) : match,
+          .replace(/(<span class="eq-number">(\(\d+\))<\/span>)([^<]*)/g, (match, label, code) =>
+            mosCrossReferences.has(code) ? label + mosCrossReferences.get(code) : match,
           )
           .replace(
             /<div class="math">(?:(?!<\/div>)[\s\S])*<\/div>(<div class="purpose"><span class="eq-number">(\(\d+\))<\/span>)[^<]*/g,
@@ -562,6 +707,16 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
               squareLawReferences.has(code) ? label + squareLawReferences.get(code) : match,
           )
       : `${head}${css}${pageCss}</head><body>${markup}</body></html>`;
+  for (const [pageOfAddition, after, addition] of topicalAdditions) {
+    if (pageOfAddition !== pageNo) continue;
+    const anchor = new RegExp(
+      `<span class="eq-number">\\(${after.slice(1, -1)}\\)</span>[^<]*</div></div>`,
+    );
+    if (!anchor.test(unstyled)) throw Error(`Missing insertion point ${after} on page ${pageNo}`);
+    unstyled = unstyled.replace(anchor, (label) => label + addition);
+  }
+  if (pageNo === 12) unstyled = unstyled.replace('</head>', `${trendCss}</head>`);
+  for (const match of unstyled.matchAll(/class="eq-number">\((\d+)\)/g)) labels.push(+match[1]);
   writeFileSync(html, styleFinalHtml(unstyled, pageNo, number));
   const result = spawnSync(
     chrome,
@@ -600,11 +755,8 @@ try {
 } finally {
   await task.destroy();
 }
-const labels = pages.flatMap((p) =>
-  [...(p.left + p.right).matchAll(/class="eq-number">\((\d+)\)/g)].map((m) => +m[1]),
-);
-if (labels.some((label, index) => label !== index + 243))
-  throw Error('Final equation numbering is not continuous.');
+if (labels.length !== number || labels.sort((a, b) => a - b).some((label, i) => label !== i + 1))
+  throw Error('Final equation references must be complete and unique.');
 writeFileSync(
   resolve(temp, 'final-equation-map.json'),
   JSON.stringify(Object.fromEntries(codes), null, 2),

@@ -112,7 +112,10 @@ export function styleFinalHtml(html, pageNo, lastEquation) {
         footer.replace(`${pageNo}/8`, `${pageNo}/12`),
       );
     if (lastEquation) {
-      result = result.replace('continuously (1)–(242)', `continuously (1)–(${lastEquation})`);
+      result = result.replace(
+        'Equations numbered continuously (1)–(242)',
+        `Equation references (1)–(${lastEquation})`,
+      );
     }
   }
   result = result.replace(
