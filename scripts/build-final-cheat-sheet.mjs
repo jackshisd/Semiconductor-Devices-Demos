@@ -67,6 +67,14 @@ if (number !== 242)
   throw Error('Final sheet must start with the preserved 242-equation Midterm 2 edition.');
 const math = (tex) => katex.renderToString(tex, { throwOnError: true, strict: 'ignore' });
 const codes = new Map();
+const retired = new Set([163, 164, 165, 166]);
+const retire = (...keys) => {
+  for (const key of keys) {
+    retired.add(++number);
+    codes.set(key, number);
+  }
+  return '';
+};
 const eq = (key, tex, purpose, compact = false, category = 'mosfet') => {
   if (codes.has(key)) throw Error('Duplicate final equation ' + key);
   const code = ++number;
@@ -92,6 +100,22 @@ const mosPlotCss = `<style>
 </style>`;
 const mosPlot = (filename, alt) =>
   `<img src="data:image/png;base64,${readFileSync(resolve(publicDir, filename)).toString('base64')}" alt="${alt}">`;
+const lectureFigure = (filename, alt, caption, width) =>
+  `<figure class="exam-lecture-figure" style="max-width:${width}pt">${mosPlot(filename, alt)}${caption ? `<figcaption>${caption}</figcaption>` : ''}</figure>`;
+const lectureFigureCss = `<style>
+  .exam-lecture-figure{margin:4px auto 5px;width:100%;break-inside:avoid}
+  .exam-lecture-figure img{display:block;width:100%;height:auto}
+  .exam-lecture-figure figcaption{font-size:7.2pt;line-height:1.18;color:#35434d;margin-top:2px}
+</style>`;
+const addPnStepProfiles = (html) => {
+  const start = html.indexOf('<div class="flow-unit "><div data-category="storage" class="topic"><strong>PN junction as temperature sensor');
+  const end = html.indexOf('</div></div><footer>', start);
+  if (start < 0 || end < 0) throw Error('Missing PN profile insertion point.');
+  const profiles = `<div class="topic" data-category="junctions"><strong>PN step junction profiles</strong><span>Lecture 6 slide 15 · equilibrium</span></div>
+    <div class="pn-profile-panel">${lectureFigure('lecture6-pn-step-profiles.png', 'Equilibrium potential, electric field and space charge aligned across the PN junction', '', 96)}
+    <div class="note"><b>Top: potential.</b> It rises from p to n by Vbi.<br><b>Middle: field.</b> It points toward p, with maximum magnitude at x = 0. The area under |E| gives Vbi − VA.<br><b>Bottom: charge density.</b> The areas of the negative p-side and positive n-side charge cancel. Use (95), (98), (102)–(104).</div></div>`;
+  return (html.slice(0, start) + profiles + html.slice(end)).replace('</head>', `${lectureFigureCss}<style>.pn-profile-panel{display:grid;grid-template-columns:96pt 1fr;gap:6px;align-items:start}.pn-profile-panel .note{margin:4px 0}.pn-profile-panel figure{margin:0}</style></head>`);
+};
 const addSchottkyLectureDiagrams = (html) => {
   const diagramSection = `<div class="schottky-diagrams" data-category="junctions">
     <div class="topic" data-category="junctions"><strong>Equilibrium Schottky band diagrams</strong><span>Lecture 5 slides 29 and 38</span></div>
@@ -382,7 +406,7 @@ p:\ V_{SD}&=[V_{ov,p}-\sqrt{V_{ov,p}^2-2m|I_D|/\beta_p}]/m
     ].join(''),
   },
   {
-    title: 'Lecture 15 · Subthreshold leakage and optional small-signal models',
+    title: 'Lectures 14–15 · MOSFET output curves and subthreshold leakage',
     left: [
       topic(
         'Barrier control and subthreshold swing',
@@ -438,8 +462,8 @@ p:\ V_{SD}&=[V_{ov,p}-\sqrt{V_{ov,p}^2-2m|I_D|/\beta_p}]/m
     ].join(''),
     right: [
       topic(
-        'Threshold extraction and transconductance',
-        'L15 p12, 20 · small-signal material is marked optional in the lecture',
+        'Threshold extraction from a transfer curve',
+        'L15 p12 · small drain bias',
       ),
       eq(
         'extractThreshold',
@@ -447,51 +471,11 @@ p:\ V_{SD}&=[V_{ov,p}-\sqrt{V_{ov,p}^2-2m|I_D|/\beta_p}]/m
         'At fixed small VDS, extrapolate the linear ID–VGS portion. Its voltage-axis intercept is VTN + mVDS/2, approximately VTN as VDS → 0.',
         true,
       ),
-      eq(
-        'linearize',
-        String.raw`i_d=g_mv_{gs}+g_{ds}v_{ds}\quad(\text{fixed body bias})`,
-        'Lowercase quantities are small changes around the DC operating point, not total terminal values.',
-      ),
-      eq(
-        'gm',
-        String.raw`\begin{aligned}g_m&=\left.\frac{\partial I_D}{\partial V_{GS}}\right|_{V_{DS},V_{SB}}\\&\approx\frac{\mu_nC_{oxe}'W}{mL}V_{ov}=\frac{2I_D}{V_{ov}}\end{aligned}`,
-        'Long-channel square-law saturation with fixed mobility and m. Vov = VGS − VTN. For PMOS magnitude use μp, |ID| and VSG − |VTP|.',
-        true,
-      ),
-      eq(
-        'gmRatio',
-        null,
-        'Current-based transconductance: use the final form in (269) and neglect channel length modulation.',
-      ),
-      eq(
-        'gds',
-        String.raw`g_{ds}=\left.\frac{\partial I_D}{\partial V_{DS}}\right|_{V_{GS}}\approx\lambda I_{D,sat,0},\qquad r_o=\frac1{g_{ds}}`,
-        'Ideal saturation gives gds = 0 and infinite ro. Channel-length modulation creates finite output conductance.',
-        true,
-      ),
-      topic(
-        'Capacitance and unity-current-gain frequency',
-        'L15 p21–22 · optional; simplified intrinsic model',
-      ),
-      eq(
-        'gateCap',
-        String.raw`C_G\approx WLC_{oxe}',\qquad |i_g|\approx\omega C_G|v_{gs}|`,
-        'Total gate capacitance is per-area capacitance multiplied by channel area. Overlap, junction and other parasitics add loading.',
-      ),
-      eq(
-        'gain',
-        String.raw`|A_i|\approx\frac{g_m}{\omega C_G}`,
-        'Approximate output current gm vgs divided by the gate charging current; assumes output-conductance effects are small.',
-      ),
-      eq(
-        'ft',
-        String.raw`f_T\approx\frac{g_m}{2\pi C_G}\approx\frac{\mu_n(V_{GS}-V_{TN})}{2\pi mL^2}`,
-        'Frequency where short-circuit current gain magnitude is one. This long-channel estimate improves as L decreases but does not include short-channel transport limits.',
-        true,
-      ),
-      note(
-        'Use μeff, not a bulk mobility read only from doping. A shorter channel can improve speed while increasing leakage and short-channel effects. Unity current gain is a device metric, not a guarantee of useful amplifier gain at fT.',
-      ),
+      retire('linearize', 'gm', 'gmRatio', 'gds', 'gateCap', 'gain', 'ft'),
+      topic('Ideal NMOS output family', 'Lecture 14 slide 14 · read a knee and plateau from each trace'),
+      lectureFigure('lecture14-nmos-output-family.png', 'Several ideal NMOS drain current curves with the linear and saturation regions separated by a dashed knee locus', 'Find VDS,sat at the knee and ID,sat on the plateau. Use (254)–(255).', 263),
+      topic('Read subthreshold swing', 'Lecture 15 slide 17 · semilog transfer characteristic'),
+      lectureFigure('lecture15-subthreshold-swing.png', 'Semilog drain current versus gate voltage showing the inverse slope in subthreshold', 'One current decade takes S volts of gate swing. Use (262).', 169),
       topic(
         'HW6 Q1: mobility iteration check',
         'Continue the numerical setup on page 9; verify μeff against the electron curve',
@@ -548,10 +532,8 @@ p:\ V_{SD}&=[V_{ov,p}-\sqrt{V_{ov,p}^2-2m|I_D|/\beta_p}]/m
         'Depletion widths must shrink with channel length to preserve electrostatic control. This motivates Nnew/Nold = ak.',
         true,
       ),
-      topic('Practice final: equation finder', 'Winter 2024 example'),
-      note(
-        'Q1: scaling (276)–(295), diode (117)–(119), LED (186), swing (262), shifts (236), (305).<br>Q2: (243), (253)–(255). Q3: (298)–(303).<br>Q4: (213), (219), (251), (253)–(255).<br>Q5: (309), p. 5. Q6: (310)–(311), p. 8. Q7: (312), p. 9.',
-      ),
+      topic('Short- and long-channel output curves', 'Lecture 16 slide 15 · compare the knee and plateau spacing'),
+      lectureFigure('lecture16-short-long-channel-output.png', 'Measured short and long-channel NMOS output families comparing linear and quadratic saturation-current scaling', 'Short channels reach saturation sooner. Compare the spacing as VGS increases. Equations (300)–(303), p. 12.', 254),
     ].join(''),
     right: [
       topic('Delay, energy and power', 'L16 p4–8 · switching estimates, not static leakage power'),
@@ -594,6 +576,10 @@ p:\ V_{SD}&=[V_{ov,p}-\sqrt{V_{ov,p}^2-2m|I_D|/\beta_p}]/m
         'Leakage limits threshold and supply-voltage scaling. Shrinking geometry faster than supply voltage raises field, stress and power density.',
       ),
       `<figure class="effective-oxide-slide">${mosPlot('lecture13-effective-oxide-capacitance.png', 'Effective oxide capacitance slide with measured and modeled MOS C–V curves, including polysilicon depletion and finite carrier-layer thickness')}<figcaption>Lecture 13 slide 29 · Poly-depletion equations (237)–(239), p. 8.</figcaption></figure>`,
+      topic('Practice final: equation finder', 'Winter 2024 example'),
+      note(
+        'Q1: scaling (276)–(295), diode (117)–(119), LED (186), swing (262), shifts (236), (305).<br>Q2: (243), (253)–(255). Q3: (298)–(303).<br>Q4: (213), (219), (251), (253)–(255).<br>Q5: (309), p. 5. Q6: (310)–(311), p. 8. Q7: (312), p. 9.',
+      ),
     ].join(''),
   },
   {
@@ -698,21 +684,9 @@ p:\ V_{SD}&=[V_{ov,p}-\sqrt{V_{ov,p}^2-2m|I_D|/\beta_p}]/m
         'Approximate leakage increase from the DIBL threshold shift when the reverse-drain current factor is already near saturation.',
         true,
       ),
-      eq(
-        'chargeShare',
-        String.raw`\Delta V_{TN}\approx-\frac{\Delta|Q_{dep,\,supported\ by\ S/D}'|}{C_{ox}'}`,
-        'Charge-sharing estimate: source/drain support more of the depletion charge in a short device, so the gate needs less voltage to invert. Threshold magnitude rolls off as L shrinks.',
-        true,
-      ),
-      eq(
-        'punchthrough',
-        String.raw`W_{dep,S}+W_{dep,D}\ \gtrsim\ L_{subsurface}`,
-        'Qualitative punchthrough condition: deep source/drain depletion regions meet, creating a poorly gate-controlled current path. This is not ordinary channel pinch-off.',
-        true,
-      ),
-      note(
-        'Mitigation: shrink oxide thickness and junction depth with channel length; improve gate coupling; use suitable body doping. A retrograde profile is lightly doped near the surface for mobility and more heavily doped below it to limit deep depletion and punchthrough.',
-      ),
+      retire('chargeShare', 'punchthrough'),
+      lectureFigure('lecture16-dibl-transfer.png', 'Long and short-channel source barriers alongside a semilog plot of drain current versus gate voltage at two drain biases', 'Lecture 16 slide 20 · Higher VDS lowers the source barrier and shifts the transfer curve left.', 257),
+      note('Charge sharing lowers threshold as L shrinks. Punchthrough occurs when source and drain depletion regions meet below the gate.'),
       longChannelTrends,
     ].join(''),
   },
@@ -796,21 +770,7 @@ const topicalAdditions = [
   [
     11,
     '(287)',
-    `<div class="topic" data-category="junctions"><strong>BJT forward-active gain · slides 14–17</strong></div>` +
-      eq(
-        'bjtGain',
-        String.raw`\gamma=\frac{I_{Ep}}{I_{Ep}+I_{En}},\quad\alpha_T=\frac{I_{Cp}}{I_{Ep}},\quad\alpha_{dc}=\gamma\alpha_T,\quad\beta_{dc}\approx\frac{\alpha_{dc}}{1-\alpha_{dc}}`,
-        'Current magnitudes. PNP: Ep and Cp are hole currents, En is electron current. Swap carriers for NPN.',
-        true,
-        'junctions',
-      ) +
-      eq(
-        'bjtTerminal',
-        String.raw`I_E=I_C+I_B,\quad I_C=\alpha_{dc}I_E+I_{CBO}\approx\beta_{dc}I_B`,
-        'The last approximation neglects collector leakage.',
-        true,
-        'junctions',
-      ),
+    retire('bjtGain', 'bjtTerminal'),
   ],
   [
     7,
@@ -863,7 +823,8 @@ const topicalAdditions = [
 ];
 
 const sourceHtml = readFileSync(template, 'utf8');
-if (highlightedFinalEquations.size * 2 > number)
+const activeCount = number - retired.size;
+if (highlightedFinalEquations.size * 2 > activeCount)
   throw Error('Yellow highlights may cover at most half of the final sheet equations.');
 for (const highlighted of highlightedFinalEquations) {
   if (!usedFinalEquations.has(highlighted)) throw Error(`Highlighted equation (${highlighted}) lacks a usage record.`);
@@ -905,9 +866,9 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
             (match, label, code) =>
               squareLawReferences.has(code) ? label + squareLawReferences.get(code) : match,
           )
-      : `${head}${css}${pageCss}</head><body>${markup}</body></html>`;
+      : `${head}${css}${pageCss}${lectureFigureCss}</head><body>${markup}</body></html>`;
   for (const [pageOfAddition, after, addition] of topicalAdditions) {
-    if (pageOfAddition !== pageNo) continue;
+    if (pageOfAddition !== pageNo || !addition) continue;
     const anchor = new RegExp(
       `<span class="eq-number">\\(${after.slice(1, -1)}\\)</span>[^<]*</div></div>`,
     );
@@ -916,6 +877,11 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
   }
   if (pageNo === 3) unstyled = addSchottkyLectureDiagrams(unstyled);
   if (pageNo === 4) unstyled = addSchottkyCvSteps(unstyled);
+  if (pageNo === 5) unstyled = addPnStepProfiles(unstyled);
+  if (pageNo === 6) unstyled = unstyled.replace(
+    /<div class="flow-unit "><div data-category="storage" class="topic"><strong>PN junction as temperature sensor · continued<\/strong>[\s\S]*?<span class="eq-number">\(166\)<\/span>[^<]*<\/div><\/div><\/div>/,
+    '',
+  );
   if (pageNo === 7) unstyled = addMosLecturePlots(unstyled);
   if (pageNo === 8) unstyled = fitMosTrapSlide(unstyled);
   if (pageNo === 12) unstyled = unstyled.replace(
@@ -930,13 +896,13 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
   }
   finalPages.push({ html, pdf, pageNo, unstyled });
 }
-if (order.size !== number || [...order.keys()].some((id) => id < 1 || id > number))
+if (order.size !== activeCount || [...order.keys()].some((id) => id < 1 || id > number || retired.has(id)))
   throw Error('Final equation references must be complete and unique.');
 for (const used of usedFinalEquations) {
   if (!order.has(used)) throw Error(`Unknown reviewed equation (${used}).`);
 }
 for (const { html, pdf, pageNo, unstyled } of finalPages) {
-  writeFileSync(html, styleFinalHtml(unstyled, pageNo, number, order));
+  writeFileSync(html, styleFinalHtml(unstyled, pageNo, activeCount, order));
   const result = spawnSync(
     chrome,
     [
@@ -985,5 +951,5 @@ writeFileSync(
 );
 copyFileSync(target, resolve(publicDir, 'ece121b-twelve-page-cheat-sheet.pdf'));
 console.log(
-  `Built twelve-page final sheet with ${usedFinalEquations.size} starred entries; archived eight-page PDF unchanged; equations (1)–(${number}).`,
+  `Built twelve-page final sheet with ${usedFinalEquations.size} starred entries; archived eight-page PDF unchanged; equations (1)–(${activeCount}).`,
 );
