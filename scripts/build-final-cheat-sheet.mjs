@@ -127,15 +127,25 @@ const addSchottkyCvSteps = (html) => {
   const marker = '</div></div><footer>';
   if (!html.includes(marker)) throw Error('Missing Schottky C–V checklist insertion point.');
   const steps = `<div class="topic" data-category="junctions"><strong>Schottky C–V extraction</strong><span>Abrupt, uniformly doped n-type contact · use total C and area A</span></div>
-    <div class="note">
-      <b>1. Fit</b> 1/C² vs. applied V<sub>A</sub>, with forward bias positive. Use the linear depletion data.<br>
-      <b>2. Doping</b> from the slope: N<sub>D</sub> = 2/(qε<sub>Si</sub>A²|slope|), (109)–(111). Use F and cm².<br>
-      <b>3. Built-in voltage</b> is the x-intercept, (114). For a reverse-magnitude axis V<sub>R</sub> = −V<sub>A</sub>, the slope is positive and the intercept is −V<sub>bi</sub>.<br>
-      <b>4. Barrier and width</b>: Φ<sub>Bn</sub> = qV<sub>bi</sub> + kT ln(N<sub>C</sub>/N<sub>D</sub>), (91). Ideal metal: Φ<sub>M</sub> = Φ<sub>Bn</sub> + χ, (81). At any measured bias, W = ε<sub>Si</sub>A/C, (107).
+    <div class="schottky-cv-extraction">
+      <div class="note">
+        <b>1. Fit</b> 1/C² vs. V<sub>A</sub> on the linear depletion branch. Forward bias is positive.<br>
+        <b>2. Doping</b>: N<sub>D</sub> = 2/(qε<sub>Si</sub>A²|slope|), (109)–(111). Use C in F and A in cm².<br>
+        <b>3. Intercept</b>: V<sub>bi</sub>, (114). On a V<sub>R</sub> = −V<sub>A</sub> axis, slope is positive and intercept is −V<sub>bi</sub>.<br>
+        <b>4. Barrier and width</b>: Φ<sub>Bn</sub> = qV<sub>bi</sub> + kT ln(N<sub>C</sub>/N<sub>D</sub>), (91). Ideal Φ<sub>M</sub> = Φ<sub>Bn</sub> + χ, (81). W = ε<sub>Si</sub>A/C, (107).
+      </div>
+      <figure>${mosPlot('lecture6-schottky-cv.png', 'Schottky inverse-square capacitance versus applied voltage with a negative slope and a voltage-axis intercept at the built-in voltage')}
+      <figcaption>Lecture 6 slide 11</figcaption></figure>
     </div>`;
   return html.replace(marker, () => steps + marker).replace(
     '</head>',
-    '<style>.page.eight .column:nth-child(2) .formula{margin-bottom:3px}</style></head>',
+    `<style>
+      .page.eight .column:nth-child(2) .formula{margin-bottom:0}
+      .schottky-cv-extraction{display:grid;grid-template-columns:minmax(0,1fr) 84pt;gap:5px;align-items:start}
+      .schottky-cv-extraction .note,.schottky-cv-extraction figure{margin:0}
+      .schottky-cv-extraction img{display:block;width:100%;height:auto}
+      .schottky-cv-extraction figcaption{font-size:7pt;text-align:center}
+    </style></head>`,
   );
 };
 const addMosLecturePlots = (html) => {
