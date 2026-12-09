@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import katex from 'katex';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { styleFinalHtml } from './style-final-equations.mjs';
-import { usedFinalEquations } from './final-equation-usage.mjs';
+import { highlightedFinalEquations, usedFinalEquations } from './final-equation-usage.mjs';
 
 const temp = resolve('tmp/pdfs'),
   output = resolve('output/pdf'),
@@ -788,6 +788,11 @@ const topicalAdditions = [
 ];
 
 const sourceHtml = readFileSync(template, 'utf8');
+if (highlightedFinalEquations.size * 2 > number)
+  throw Error('Yellow highlights may cover at most half of the final sheet equations.');
+for (const highlighted of highlightedFinalEquations) {
+  if (!usedFinalEquations.has(highlighted)) throw Error(`Highlighted equation (${highlighted}) lacks a usage record.`);
+}
 const head = sourceHtml.slice(0, sourceHtml.indexOf('</head>'));
 const legend = sourceHtml.match(/<div class="category-key">[\s\S]*?<\/div>/)?.[0];
 if (!legend) throw Error('Missing shared color legend.');

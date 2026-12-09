@@ -78,6 +78,27 @@ const sources = {
     276, 277, 278, 291, 295, 298, 300, 304,
   ],
   'Previously worked Lecture 13 gate-depletion example': [189, 192, 199, 215, 237, 320],
+  'Generated cumulative practice final B Q5: channel charge at source and drain': [252],
 };
 
 export const usedFinalEquations = new Set(Object.values(sources).flat());
+
+// Yellow emphasizes governing equations and common solution steps. Stars
+// still record narrower shortcuts, worked values, and alternate forms.
+export const highlightedFinalEquations = new Set([
+  // Carrier statistics, transport, and continuity
+  7, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 28, 30, 31,
+  34, 35, 36, 39, 40, 43, 46, 47, 53, 54, 55, 56, 61, 62, 63, 64, 66, 67,
+  68, 69, 74, 75, 77, 78, 79,
+  // Metal contacts, PN junctions, and recovery
+  81, 83, 84, 85, 86, 91, 92, 94, 95, 96, 98, 100, 102, 103, 104,
+  106, 107, 109, 111, 114, 115, 116, 117, 119, 122, 123, 124, 125, 126, 127,
+  128, 131, 140, 141, 142, 143, 145, 147, 148, 153, 154, 155, 157, 158, 162, 309,
+  // Optical devices and MOS capacitor electrostatics
+  178, 179, 180, 181, 182, 183, 186, 189, 192, 193, 194, 195, 198, 199, 201,
+  206, 207, 210, 211, 213, 214, 215, 216, 219, 220, 221, 222, 223, 225, 226,
+  227, 228, 229, 232, 234, 235, 236, 237, 238, 310, 311, 315, 320,
+  // MOSFET current, scaling, and short-channel behavior
+  243, 244, 245, 246, 247, 249, 251, 252, 253, 254, 255,
+  262, 264, 265, 266, 267, 276, 277, 278, 288, 291, 292, 295, 298, 300, 302, 304, 305,
+]);
