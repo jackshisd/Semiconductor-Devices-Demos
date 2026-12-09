@@ -1,4 +1,4 @@
-// Equation numbers match the twelve-page final edition. Each list records
+// IDs match the final edition before sorting into reading order. Each list records
 // formulas applied to a problem, including standard rearrangements.
 const sources = {
   'HW1 P1–P3: temperature, Fermi–Dirac, and equilibrium concentrations': [
@@ -79,6 +79,7 @@ const sources = {
   ],
   'Previously worked Lecture 13 gate-depletion example': [189, 192, 199, 215, 237, 320],
   'Generated cumulative practice final B Q5: channel charge at source and drain': [252],
+  'Region decisions in the Winter 2024 final example and the generated practice exams': [321],
 };
 
 export const usedFinalEquations = new Set(Object.values(sources).flat());
@@ -99,6 +100,6 @@ export const highlightedFinalEquations = new Set([
   206, 207, 210, 211, 213, 214, 215, 216, 219, 220, 221, 222, 223, 225, 226,
   227, 228, 229, 232, 234, 235, 236, 237, 238, 310, 311, 315, 320,
   // MOSFET current, scaling, and short-channel behavior
-  243, 244, 245, 246, 247, 249, 251, 252, 253, 254, 255,
+  243, 244, 245, 246, 247, 249, 251, 252, 253, 254, 255, 321,
   262, 264, 265, 266, 267, 276, 277, 278, 288, 291, 292, 295, 298, 300, 302, 304, 305,
 ]);

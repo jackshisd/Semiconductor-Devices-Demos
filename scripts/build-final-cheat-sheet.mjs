@@ -314,8 +314,7 @@ const pages = [
         'Bulk charge and pinch-off',
         'L15 p4–10, 13–15 · use m = 1 for the simpler square-law model',
       ),
-      `<div class="formula compact" data-category="mosfet"><div class="math">${math(String.raw`W_T=\sqrt{\frac{4\varepsilon_{Si}\phi_F}{qN_A}}`)}</div><div class="purpose">${ref('23e')} Maximum depletion width for a p-type body.</div></div>`,
-      `<div class="formula compact" data-category="mosfet"><div class="math">${math(String.raw`C_{\mathrm{dep},T}'=\frac{\varepsilon_{Si}}{W_T}`)}</div><div class="purpose">${ref('24c')} Depletion capacitance per area at threshold (F/cm²).</div></div>`,
+      `<div class="xref">Maximum depletion width ${ref('23e')} · depletion capacitance per area ${ref('24c')}, p. 8.</div>`,
       eq(
         'm',
         String.raw`m=1+\frac{C_{dep,T}'}{C_{oxe}'}=1+\frac{\varepsilon_{Si}T_{oxe}}{\varepsilon_{ox}W_T}\approx1+\frac{3T_{oxe}}{W_T}`,
@@ -841,6 +840,21 @@ const topicalAdditions = [
       'mos',
     ),
   ],
+  [
+    9,
+    '(252)',
+    `<div class="mosfet-region-boundaries">${topic('MOSFET operating-region boundaries', 'Long-channel NMOS and enhancement PMOS')}${eq(
+      'mosfetRegionBoundaries',
+      String.raw`\begin{array}{lcc}
+\text{Region} & \text{NMOS} & \text{PMOS}\\
+\text{Cutoff} & V_{GS}\le V_{TN} & V_{SG}\le |V_{TP}|\\
+\text{Triode} & V_{DS}<(V_{GS}-V_{TN})/m & V_{SD}<(V_{SG}-|V_{TP}|)/m\\
+\text{Saturation} & V_{DS}\ge(V_{GS}-V_{TN})/m & V_{SD}\ge(V_{SG}-|V_{TP}|)/m
+\end{array}`,
+      'Check cutoff first. Use nonnegative VDS or VSD. Set m = 1 for the simplest model.',
+      true,
+    )}</div>`,
+  ],
 ];
 
 const sourceHtml = readFileSync(template, 'utf8');
@@ -861,15 +875,17 @@ const python =
     '.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe',
   );
 const pdfs = [];
-const labels = [];
+const finalPages = [];
+const order = new Map();
+const equationPages = new Map();
 for (let pageNo = 1; pageNo <= 12; pageNo++) {
   const page = pages[pageNo - 9] ?? { title: '', left: '', right: '' };
-  const markup = `<section class="page eight final-supp"><header><h1>ECE 121B &nbsp; Final exam formula reference</h1><div class="meta"><strong>${pageNo} / 12 &nbsp; ${page.title}</strong></div><div class="route">${legend}</div></header><div class="columns"><div class="column">${page.left}</div><div class="column">${page.right}</div></div><footer><span>Final exam reference · equation numbers are stable across revisions</span><span>${pageNo}/12</span></footer></section>`;
+  const markup = `<section class="page eight final-supp"><header><h1>ECE 121B &nbsp; Final exam formula reference</h1><div class="meta"><strong>${pageNo} / 12 &nbsp; ${page.title}</strong></div><div class="route">${legend}</div></header><div class="columns"><div class="column">${page.left}</div><div class="column">${page.right}</div></div><footer><span>Final exam reference · read left column, then right</span><span>${pageNo}/12</span></footer></section>`;
   const html = resolve(temp, `ece121b-final-page-${pageNo}.html`),
     pdf = resolve(temp, `ece121b-final-page-${pageNo}.pdf`);
   const pageCss =
     pageNo === 9
-      ? '<style>.page.final-supp .column:first-child .formula{margin:3px 0 1px}.page.final-supp .column:nth-child(2) .formula{margin:4px 0 3px}</style>'
+      ? '<style>.page.final-supp .column .formula{margin:3px 0 1px}.page.final-supp .column:nth-child(2){zoom:.91}.mosfet-region-boundaries{border-left:2px solid #355a85;background:#edf3fa;padding:2px 5px;margin:4px 0;break-inside:avoid}.page.final-supp .mosfet-region-boundaries .topic{margin:0 0 2px}.page.final-supp .mosfet-region-boundaries .formula.compact .math{font-size:8pt}</style>'
       : pageNo === 11
         ? '<style>.page.final-supp .column:first-child .formula{margin-bottom:2px}.scaling-factors{font-size:7.5pt;line-height:1.32;margin:5px 0}.scaling-factor{white-space:nowrap}.effective-oxide-slide,.lecture-scaling-slide{margin:3px 0 0}.effective-oxide-slide img,.lecture-scaling-slide img{display:block;width:91%;margin:0 auto}.lecture-scaling-slide img{width:100%}.effective-oxide-slide figcaption,.lecture-scaling-slide figcaption{font-size:7pt}</style>'
         : '';
@@ -898,8 +914,21 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
   if (pageNo === 7) unstyled = addMosLecturePlots(unstyled);
   if (pageNo === 8) unstyled = fitMosTrapSlide(unstyled);
   if (pageNo === 12) unstyled = unstyled.replace('</head>', `${trendCss}</head>`);
-  for (const match of unstyled.matchAll(/class="eq-number">\((\d+)\)/g)) labels.push(+match[1]);
-  writeFileSync(html, styleFinalHtml(unstyled, pageNo, number));
+  for (const match of unstyled.matchAll(/class="eq-number">\((\d+)\)/g)) {
+    const previous = Number(match[1]);
+    if (order.has(previous)) throw Error(`Duplicate final equation (${previous}).`);
+    order.set(previous, order.size + 1);
+    equationPages.set(previous, pageNo);
+  }
+  finalPages.push({ html, pdf, pageNo, unstyled });
+}
+if (order.size !== number || [...order.keys()].some((id) => id < 1 || id > number))
+  throw Error('Final equation references must be complete and unique.');
+for (const used of usedFinalEquations) {
+  if (!order.has(used)) throw Error(`Unknown reviewed equation (${used}).`);
+}
+for (const { html, pdf, pageNo, unstyled } of finalPages) {
+  writeFileSync(html, styleFinalHtml(unstyled, pageNo, number, order));
   const result = spawnSync(
     chrome,
     [
@@ -937,14 +966,14 @@ try {
 } finally {
   await task.destroy();
 }
-if (labels.length !== number || labels.sort((a, b) => a - b).some((label, i) => label !== i + 1))
-  throw Error('Final equation references must be complete and unique.');
-for (const used of usedFinalEquations) {
-  if (!labels.includes(used)) throw Error(`Unknown reviewed equation (${used}).`);
-}
 writeFileSync(
   resolve(temp, 'final-equation-map.json'),
-  JSON.stringify(Object.fromEntries(codes), null, 2),
+  JSON.stringify(Object.fromEntries([...codes].map(([key, id]) => [key, order.get(id)])), null, 2),
+);
+writeFileSync(
+  resolve(output, 'ece121b-final-equation-crosswalk.csv'),
+  'Previous equation,Current equation,Page\n' +
+    [...order].sort(([a], [b]) => a - b).map(([id, current]) => `${id === number ? '' : id},${current},${equationPages.get(id)}`).join('\n') + '\n',
 );
 copyFileSync(target, resolve(publicDir, 'ece121b-twelve-page-cheat-sheet.pdf'));
 console.log(

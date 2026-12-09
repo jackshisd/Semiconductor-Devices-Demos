@@ -65,14 +65,55 @@ const decode = (s) =>
       (_, k) => ({ amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" })[k],
     );
 
-export function styleFinalHtml(html, pageNo, lastEquation) {
+export function renumberReferences(text, order) {
+  if (!order.size) return text;
+  return text.replace(/\((\d+)\)(?:[–−-]\((\d+)\))?/g, (original, first, last) => {
+    const start = Number(first);
+    if (!last) return order.has(start) ? `(${order.get(start)})` : original;
+    const end = Number(last);
+    if (end < start || !order.has(start) || !order.has(end)) return original;
+    const mapped = Array.from({ length: end - start + 1 }, (_, i) => order.get(start + i));
+    if (mapped.some((value) => value === undefined)) return original;
+    mapped.sort((a, b) => a - b);
+    const ranges = [];
+    let low = mapped[0];
+    let high = low;
+    for (const value of mapped.slice(1)) {
+      if (value === high + 1) {
+        high = value;
+      } else {
+        ranges.push(low === high ? `(${low})` : `(${low})–(${high})`);
+        low = high = value;
+      }
+    }
+    ranges.push(low === high ? `(${low})` : `(${low})–(${high})`);
+    return ranges.join(', ');
+  });
+}
+
+export function styleFinalHtml(html, pageNo, lastEquation, order = new Map()) {
+  const bodyStart = html.indexOf('<body>');
+  const head = bodyStart < 0 ? '' : html.slice(0, bodyStart);
+  html = html.slice(head.length);
+  if (pageNo <= 8 && lastEquation) {
+    html = html.replace('Equations numbered continuously (1)–(242)', `Equation references 1–${lastEquation}`);
+  }
+  html = html.replace(/<span class="eq-number">\((\d+)\)<\/span>/g, (number, id) =>
+    usedFinalEquations.has(Number(id))
+      ? `${number}<span class="use-star"${highlightedFinalEquations.has(Number(id)) ? ' data-highlight' : ''} role="img" aria-label="Used in a worked or assigned problem">⭐</span>`
+      : number,
+  );
+  const rewriteProse = (chunk) => chunk
+    .split(/(<style\b[^>]*>[\s\S]*?<\/style>|<[^>]*>)/gi)
+    .map((part, index) => index % 2 ? part : renumberReferences(part, order))
+    .join('');
   let count = 0;
   let cursor = 0,
-    result = '';
+    result = head;
   while (true) {
     const start = html.indexOf('<span class="katex">', cursor);
     if (start < 0) {
-      result += html.slice(cursor);
+      result += rewriteProse(html.slice(cursor));
       break;
     }
     const tags = /<span\b[^>]*>|<\/span>/g;
@@ -99,30 +140,19 @@ export function styleFinalHtml(html, pageNo, lastEquation) {
         strict: 'ignore',
       })
       .replace(/<annotation encoding="application\/x-tex">[\s\S]*?<\/annotation>/, annotation[0]);
-    result += html.slice(cursor, start) + styled;
+    result += rewriteProse(html.slice(cursor, start)) + styled;
     cursor = end;
     count++;
   }
   const legend =
     '<div class="input-key"><b>Bold</b>: prerequisite inputs · <span>Gray: fixed constants</span><br><span class="use-star" aria-hidden="true">⭐</span> Used before · <span class="highlight-key">Yellow: prioritize for review</span></div>';
   result = result.replace('<header>', '<header>' + legend);
-  result = result.replace(/<span class="eq-number">\((\d+)\)<\/span>/g, (number, id) =>
-    usedFinalEquations.has(Number(id))
-      ? `${number}<span class="use-star"${highlightedFinalEquations.has(Number(id)) ? ' data-highlight' : ''} role="img" aria-label="Used in a worked or assigned problem">⭐</span>`
-      : number,
-  );
   if (pageNo <= 8) {
     result = result
       .replace(/(\d\d) \/ 08/g, '$1 / 12')
       .replace(/<footer>[\s\S]*?<\/footer>/, (footer) =>
         footer.replace(`${pageNo}/8`, `${pageNo}/12`),
       );
-    if (lastEquation) {
-      result = result.replace(
-        'Equations numbered continuously (1)–(242)',
-        `Equation references (1)–(${lastEquation})`,
-      );
-    }
   }
   result = result.replace(
     '</head>',

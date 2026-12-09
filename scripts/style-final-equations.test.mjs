@@ -74,3 +74,14 @@ test('stars mark reviewed equation labels without marking cross-references', () 
   assert.doesNotMatch(result, /\(316\)<\/span><span class="use-star"/);
   assert.equal(result.match(/⭐/gu)?.length, 4);
 });
+
+test('reading-order numbers update references and preserve stars on the original equation', () => {
+  const html = `<head></head><body><style>.column:nth-child(2){color:red}</style><header></header>
+    ${katex.renderToString('I(2)=3')}
+    <span class="eq-number">(252)</span> See (250)–(252).</body>`;
+  const result = styleFinalHtml(html, 9, 321, new Map([[250, 2], [251, 8], [252, 9]]));
+  assert.match(result, /class="eq-number">\(9\)<\/span><span class="use-star" data-highlight/);
+  assert.ok(result.includes('See (2), (8)–(9).'));
+  assert.ok(result.includes('nth-child(2)'));
+  assert.ok(result.includes('>I(2)=3</annotation>'));
+});
