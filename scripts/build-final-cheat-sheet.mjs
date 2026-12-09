@@ -92,6 +92,52 @@ const mosPlotCss = `<style>
 </style>`;
 const mosPlot = (filename, alt) =>
   `<img src="data:image/png;base64,${readFileSync(resolve(publicDir, filename)).toString('base64')}" alt="${alt}">`;
+const addSchottkyLectureDiagrams = (html) => {
+  const diagramSection = `<div class="schottky-diagrams" data-category="junctions">
+    <div class="topic" data-category="junctions"><strong>Equilibrium Schottky band diagrams</strong><span>Lecture 5 slides 29 and 38</span></div>
+    <figure>${mosPlot('lecture5-schottky-n-type.png', 'Rectifying metal contact on n-type silicon with upward band bending and electron barrier ΦBn')}
+    <figcaption>n-type Si · electron barrier ΦBn</figcaption></figure>
+    <figure>${mosPlot('lecture5-schottky-p-type.png', 'Rectifying metal contact on p-type silicon with downward band bending and hole barrier ΦBp')}
+    <figcaption>p-type Si · hole barrier ΦBp</figcaption></figure>
+  </div>`;
+  const anchor = /<span class="eq-number">\(85\)<\/span>[^<]*<\/div><\/div>/;
+  if (!anchor.test(html)) throw Error('Missing Schottky band diagram insertion point.');
+  const pairs = new Set([72, 73, 74, 75, 83, 84]);
+  const css = `<style>
+    .page.eight .column:first-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:7px;align-content:start}
+    .page.eight .column:first-child > .flow-unit{display:contents}
+    .page.eight .column:first-child > .flow-unit > *{grid-column:1/-1}
+    .page.eight .column:first-child > .flow-unit > .schottky-pair-formula{grid-column:auto}
+    .page.eight .column:first-child .formula{margin-bottom:4px}
+    .page.eight .column:first-child .schottky-pair-formula .math{font-size:8pt}
+    .schottky-diagrams{display:grid;grid-template-columns:1fr 1fr;gap:3px 7px;margin-top:2px}
+    .schottky-diagrams .topic{grid-column:1/-1;margin-bottom:0}
+    .schottky-diagrams figure{margin:0}
+    .schottky-diagrams img{display:block;width:100%;height:auto}
+    .schottky-diagrams figcaption{font-size:7pt;line-height:1.1}
+  </style>`;
+  return html.replace(anchor, (label) => label + diagramSection).replace(
+    /<div [^>]*class="formula( compact)?"[^>]*><div class="math">(?:(?!<\/div>)[\s\S])*<\/div><div class="purpose"><span class="eq-number">\((\d+)\)<\/span>/g,
+    (match, compact, code) => pairs.has(Number(code))
+      ? match.replace(`class="formula${compact ?? ''}"`, `class="formula${compact ?? ''} schottky-pair-formula"`)
+      : match,
+  ).replace('</head>', `${css}</head>`);
+};
+const addSchottkyCvSteps = (html) => {
+  const marker = '</div></div><footer>';
+  if (!html.includes(marker)) throw Error('Missing Schottky C–V checklist insertion point.');
+  const steps = `<div class="topic" data-category="junctions"><strong>Schottky C–V extraction</strong><span>Abrupt, uniformly doped n-type contact · use total C and area A</span></div>
+    <div class="note">
+      <b>1. Fit</b> 1/C² vs. applied V<sub>A</sub>, with forward bias positive. Use the linear depletion data.<br>
+      <b>2. Doping</b> from the slope: N<sub>D</sub> = 2/(qε<sub>Si</sub>A²|slope|), (109)–(111). Use F and cm².<br>
+      <b>3. Built-in voltage</b> is the x-intercept, (114). For a reverse-magnitude axis V<sub>R</sub> = −V<sub>A</sub>, the slope is positive and the intercept is −V<sub>bi</sub>.<br>
+      <b>4. Barrier and width</b>: Φ<sub>Bn</sub> = qV<sub>bi</sub> + kT ln(N<sub>C</sub>/N<sub>D</sub>), (91). Ideal metal: Φ<sub>M</sub> = Φ<sub>Bn</sub> + χ, (81). At any measured bias, W = ε<sub>Si</sub>A/C, (107).
+    </div>`;
+  return html.replace(marker, () => steps + marker).replace(
+    '</head>',
+    '<style>.page.eight .column:nth-child(2) .formula{margin-bottom:3px}</style></head>',
+  );
+};
 const addMosLecturePlots = (html) => {
   const operatingSlides = /<div class="flow-unit mos"><div data-category="mos" class="topic"><strong>Lecture 11 slide 12:[\s\S]*?(<img [^>]+>)<div class="xref">[^<]+<\/div><\/div><\/div><div class="flow-unit mos"><div data-category="mos" class="topic"><strong>Lecture 11 slide 13:[\s\S]*?(<img [^>]+>)<\/div><\/div>/;
   if (!operatingSlides.test(html)) throw Error('Missing MOS operating-region slides on page 7.');
@@ -837,6 +883,8 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
     if (!anchor.test(unstyled)) throw Error(`Missing insertion point ${after} on page ${pageNo}`);
     unstyled = unstyled.replace(anchor, (label) => label + addition);
   }
+  if (pageNo === 3) unstyled = addSchottkyLectureDiagrams(unstyled);
+  if (pageNo === 4) unstyled = addSchottkyCvSteps(unstyled);
   if (pageNo === 7) unstyled = addMosLecturePlots(unstyled);
   if (pageNo === 8) unstyled = fitMosTrapSlide(unstyled);
   if (pageNo === 12) unstyled = unstyled.replace('</head>', `${trendCss}</head>`);
