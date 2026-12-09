@@ -271,8 +271,8 @@ const pages = [
       ),
       eq(
         'lowDrainCurrent',
-        String.raw`I_{DS}\simeq W|Q_{inv}'|v=W|Q_{inv}'|\mu_{eff}\mathcal E_{\parallel}\simeq W|Q_{inv}'|\mu_{eff}\tfrac{V_{DS}}{L}`,
-        'L14 p11. Use inversion sheet charge from (247) and effective channel mobility. For PMOS current magnitude, use VSD and hole mobility. Full triode: (253).',
+        String.raw`\begin{aligned}n:\ I_{DS}&\simeq W|Q_{inv,n}'|v_n\simeq W|Q_{inv,n}'|\mu_{eff,n}\tfrac{V_{DS}}L\\p:\ |I_{DS}|&\simeq W|Q_{inv,p}'|v_p\simeq W|Q_{inv,p}'|\mu_{eff,p}\tfrac{V_{SD}}L\end{aligned}`,
+        'L14 p11. For small drain bias, v ≈ μeffℰ∥ and ℰ∥ ≈ |VDS|/L in magnitude. Use sheet charge from (247). Full triode: (253).',
         true,
       ),
       eq(
@@ -335,8 +335,13 @@ const pages = [
       ),
       eq(
         'satVoltage',
-        String.raw`\begin{aligned}V_{DS,sat}&=\frac{V_{GS}-V_{TN}}m,\quad V_{SD,sat}=\frac{V_{SG}-|V_{TP}|}m\\V_{DS}&=\frac{V_{ov}-\sqrt{V_{ov}^2-2mI_D/\beta_n}}m\quad\text{(NMOS triode)}\\V_{DS,sat}&=\sqrt{\frac{2I_{D,sat}}{m\mu_nC_{oxe}'(W/L)}}\quad\text{(NMOS knee)}\end{aligned}`,
-        'Invert (253) or (255). Vov = VGS − VTN and βn is from (243).',
+        String.raw`\begin{aligned}
+n:\ V_{DS,sat}&=V_{ov,n}/m=\sqrt{2I_{D,sat}/(m\beta_n)}\\
+p:\ V_{SD,sat}&=V_{ov,p}/m=\sqrt{2|I_{D,sat}|/(m\beta_p)}\\
+n:\ V_{DS}&=[V_{ov,n}-\sqrt{V_{ov,n}^2-2mI_D/\beta_n}]/m\\
+p:\ V_{SD}&=[V_{ov,p}-\sqrt{V_{ov,p}^2-2m|I_D|/\beta_p}]/m
+\end{aligned}`,
+        'First pair: knee (255). Second pair: invert triode (253) using the lower root. Vov,n = VGS − VTN, Vov,p = VSG − |VTP|. Use βn,p from (243).',
         true,
       ),
       eq(
@@ -347,8 +352,8 @@ const pages = [
       ),
       eq(
         'clm',
-        String.raw`I_D\simeq I_{D,sat,0}[1+\lambda(V_{DS}-V_{DS,sat})]`,
-        `λ (V⁻¹) controls the slope after pinch-off. ID,sat,0 is current at the knee. For PMOS use VSD and VSD,sat. Alternate convention ${ref('25c')}.`,
+        String.raw`\begin{aligned}n:\ I_D&\simeq I_{D,sat,0}[1+\lambda_n(V_{DS}-V_{DS,sat})]\\p:\ |I_D|&\simeq |I_{D,sat,0}|[1+\lambda_p(V_{SD}-V_{SD,sat})]\end{aligned}`,
+        `λ (V⁻¹) sets the slope beyond the knee. PMOS signed VDS = −VSD and ID = −|ID|. Alternate convention ${ref('25c')}.`,
         true,
       ),
       topic('Body effect', 'L15 p10–11 · reverse source/body bias increases |threshold|'),
@@ -622,14 +627,14 @@ const pages = [
       ),
       eq(
         'velocityLinear',
-        String.raw`I_{D,lin}=\frac{\mu_nC_{oxe}'(W/L)[(V_{GS}-V_{TN})V_{DS}-mV_{DS}^2/2]}{1+V_{DS}/(\mathcal E_{sat,n}L)}`,
-        'PMOS current magnitude: replace μn, VGS−VTN, VDS and Esat,n with μp, VSG−|VTP|, VSD and Esat,p.',
+        String.raw`\begin{aligned}n:\ I_{D,lin}&=\frac{\beta_n[V_{ov,n}V_{DS}-mV_{DS}^2/2]}{1+V_{DS}/(\mathcal E_{sat,n}L)}\\p:\ |I_{D,lin}|&=\frac{\beta_p[V_{ov,p}V_{SD}-mV_{SD}^2/2]}{1+V_{SD}/(\mathcal E_{sat,p}L)}\end{aligned}`,
+        'Below the knee. Vov,n = VGS − VTN and Vov,p = VSG − |VTP|. Use βn,p from (243).',
         true,
       ),
       eq(
         'velocityCurrent',
-        String.raw`I_{D,sat}\approx\frac{\mu_nC_{oxe}'W(V_{GS}-V_{TN})^2}{2mL[1+(V_{GS}-V_{TN})/(m\mathcal E_{sat,n}L)]}`,
-        'Lecture saturation-current approximation. Use the corresponding PMOS positive-magnitude variables for holes.',
+        String.raw`\begin{aligned}n:\ I_{D,sat}&\approx\frac{\beta_nV_{ov,n}^2}{2m[1+V_{ov,n}/(m\mathcal E_{sat,n}L)]}\\p:\ |I_{D,sat}|&\approx\frac{\beta_pV_{ov,p}^2}{2m[1+V_{ov,p}/(m\mathcal E_{sat,p}L)]}\end{aligned}`,
+        'Saturation-current approximation. Use the knee in (300) to select the region.',
         true,
       ),
       eq(
@@ -640,7 +645,7 @@ const pages = [
       ),
       topic('Velocity overshoot', 'L16 p16 · beyond a local steady-state velocity model'),
       note(
-        'When L approaches a mean free path, some carriers cross with few scattering events. Their average transit speed can exceed the bulk steady-state vsat: velocity overshoot or quasi-ballistic transport. The local drift and saturation-speed approximations become less accurate.',
+        'When L approaches a mean free path, carriers cross with few scattering events. In velocity overshoot or quasi-ballistic transport, their average speed can exceed bulk vsat and local drift models lose accuracy.',
       ),
       note(
         'Pinch-off depletes the drain end, channel length modulation shortens the conducting channel, and velocity saturation limits speed. DIBL lowers the source barrier. Punchthrough creates a deep leakage path.',
@@ -913,7 +918,10 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
   if (pageNo === 4) unstyled = addSchottkyCvSteps(unstyled);
   if (pageNo === 7) unstyled = addMosLecturePlots(unstyled);
   if (pageNo === 8) unstyled = fitMosTrapSlide(unstyled);
-  if (pageNo === 12) unstyled = unstyled.replace('</head>', `${trendCss}</head>`);
+  if (pageNo === 12) unstyled = unstyled.replace(
+    '</head>',
+    `${trendCss}<style>.page.final-supp .column:first-child{zoom:.93}.page.final-supp .column:first-child .formula{margin:3px 0}</style></head>`,
+  );
   for (const match of unstyled.matchAll(/class="eq-number">\((\d+)\)/g)) {
     const previous = Number(match[1]);
     if (order.has(previous)) throw Error(`Duplicate final equation (${previous}).`);
