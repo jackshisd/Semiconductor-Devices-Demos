@@ -473,15 +473,12 @@ p:\ V_{SD}&=[V_{ov,p}-\sqrt{V_{ov,p}^2-2m|I_D|/\beta_p}]/m
       ),
       retire('linearize', 'gm', 'gmRatio', 'gds', 'gateCap', 'gain', 'ft'),
       topic('Ideal NMOS output family', 'Lecture 14 slide 14 · read a knee and plateau from each trace'),
-      lectureFigure('lecture14-nmos-output-family.png', 'Several ideal NMOS drain current curves with the linear and saturation regions separated by a dashed knee locus', 'Find VDS,sat at the knee and ID,sat on the plateau. Use (254)–(255).', 263),
+      lectureFigure('lecture14-nmos-output-family.png', 'Several ideal NMOS drain current curves with the linear and saturation regions separated by a dashed knee locus', 'Read the knee VDS,sat and plateau ID,sat. See (254)–(255).', 235),
       topic('Read subthreshold swing', 'Lecture 15 slide 17 · semilog transfer characteristic'),
-      lectureFigure('lecture15-subthreshold-swing.png', 'Semilog drain current versus gate voltage showing the inverse slope in subthreshold', 'One current decade takes S volts of gate swing. Use (262).', 169),
+      lectureFigure('lecture15-subthreshold-swing.png', 'Semilog drain current versus gate voltage showing the inverse slope in subthreshold', 'Gate swing per decade: (262).', 135),
       topic(
         'HW6 Q1: mobility iteration check',
         'Continue the numerical setup on page 9; verify μeff against the electron curve',
-      ),
-      note(
-        `Primes denote quantities per area. Use εox = 3.9ε0, Coxe′ (243), φF ${ref('23a')}, p-Si work function ${ref('22m')}, VFB ${ref('21d')}, depletion charge ${ref('23f')}, and threshold ${ref('23g')}. Work functions in eV give VFB numerically in volts.`,
       ),
       eq(
         'hw6Q1Iteration',
@@ -822,6 +819,18 @@ const topicalAdditions = [
   ],
 ];
 
+const outputCurveShortcuts = '<div class="output-shortcuts">' + topic('Output-curve shortcuts', 'Long-channel square law · Vsat = knee voltage · Isat = plateau current') + eq(
+  'outputCurveShortcuts',
+  String.raw`\begin{aligned}
+V_T&=V_{GS}-mV_{sat},\quad m=V_{ov}/V_{sat}\\
+r&=\tfrac{V_{sat,2}}{V_{sat,1}}=\sqrt{I_{sat,2}/I_{sat,1}},\quad V_T=\tfrac{rV_{GS,1}-V_{GS,2}}{r-1}\\
+a&=V_{ov,new}/V_{ov,old}:\quad V_{sat}\to aV_{sat},\quad I_{sat}\to a^2 I_{sat}\\
+I_D/I_{sat}&=2x-x^2,\quad x=V_{DS}/V_{sat}\quad(0\le x\le 1)\\
+I_D(V_{sat}/2)&=\tfrac34 I_{sat},\quad\mu_{eff}=\tfrac{2mI_{sat}}{C_{oxe}'(W/L)V_{ov}^2}
+\end{aligned}`,
+  'Vov = VGS − VT. Knee ratios require fixed m. Plateau ratios also require fixed mobility. Sketch triode using the half-knee point.',
+  true,
+) + '</div>';
 const sourceHtml = readFileSync(template, 'utf8');
 const activeCount = number - retired.size;
 if (highlightedFinalEquations.size * 2 > activeCount)
@@ -884,6 +893,14 @@ for (let pageNo = 1; pageNo <= 12; pageNo++) {
   );
   if (pageNo === 7) unstyled = addMosLecturePlots(unstyled);
   if (pageNo === 8) unstyled = fitMosTrapSlide(unstyled);
+  if (pageNo === 10) {
+    const swingHeading = '<div class="topic" data-category="mosfet"><strong>Read subthreshold swing';
+    if (!unstyled.includes(swingHeading)) throw Error('Missing output-curve shortcut insertion point.');
+    unstyled = unstyled.replace(swingHeading, () => outputCurveShortcuts + swingHeading).replace(
+      '</head>',
+      '<style>.page.final-supp .output-shortcuts .formula.compact .math{font-size:8.15pt}.page.final-supp .column:nth-child(2) .formula{margin:3px 0 4px}</style></head>',
+    );
+  }
   if (pageNo === 12) unstyled = unstyled.replace(
     '</head>',
     `${trendCss}<style>.page.final-supp .column:first-child{zoom:.93}.page.final-supp .column:first-child .formula{margin:3px 0}</style></head>`,
@@ -946,8 +963,8 @@ writeFileSync(
 );
 writeFileSync(
   resolve(output, 'ece121b-final-equation-crosswalk.csv'),
-  'Previous equation,Current equation,Page\n' +
-    [...order].sort(([a], [b]) => a - b).map(([id, current]) => `${id === number ? '' : id},${current},${equationPages.get(id)}`).join('\n') + '\n',
+  'Previous equation,Current equation,Page,Stable ID\n' +
+    [...order].sort(([a], [b]) => a - b).map(([id, current]) => `${id > 320 ? '' : id},${current},${equationPages.get(id)},${id}`).join('\n') + '\n',
 );
 copyFileSync(target, resolve(publicDir, 'ece121b-twelve-page-cheat-sheet.pdf'));
 console.log(
