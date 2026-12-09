@@ -126,7 +126,22 @@ export function styleFinalHtml(html, pageNo, lastEquation) {
   }
   result = result.replace(
     '</head>',
-    '<style>header{position:relative}.input-key{position:absolute;right:0;top:-18px;font:6.4pt/1.15 Arial,sans-serif;text-align:right;color:#35434d}.input-key span{color:#73808b}.use-star{font-family:"Segoe UI Emoji","Segoe UI Symbol",sans-serif;font-size:.88em;line-height:0;margin-right:2px}</style></head>',
+    `<style>
+      header{position:relative}
+      .input-key{position:absolute;right:0;top:-18px;font:6.4pt/1.15 Arial,sans-serif;text-align:right;color:#35434d}
+      .input-key span{color:#73808b}
+      .use-star{font-family:"Segoe UI Emoji","Segoe UI Symbol",sans-serif;font-size:.88em;line-height:0;margin-right:2px}
+      .formula:has(> .purpose > .use-star) > .math,
+      .formula:not(:has(> .math)) > .purpose:has(> .use-star),
+      .scaling-factor:has(> .use-star) > .katex,
+      .case-list > div:has(> .use-star) > .katex,
+      .input-key .use-star{
+        background-color:#fff4c9;
+        border-radius:2px;
+        print-color-adjust:exact;
+      }
+      .formula:has(> .purpose > .use-star) > .math{width:fit-content;max-width:100%}
+    </style></head>`,
   );
   if (pageNo === 5) {
     result = result.replace('</head>', '<style>.page.eight .formula{margin-bottom:4px}</style></head>');
